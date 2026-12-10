@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-10T11:05:01.712Z",
+  "checks": [
+    "standalone HACS loader registers four views and no bot",
+    "companion manager lists configured devices and preserves selection",
+    "configured companion scope supports one entry or all entries",
+    "integration backend history is read independently and safely rendered",
+    "channel sends and private ACKs retain the original meshcore-ha contract",
+    "server archive clear requires explicit confirmation and scopes companion",
+    "repeater queries, console and automatic trace work in packaged frontend",
+    "packaged discovery retains explicit numeric tag fix",
+    "frontend module refresh does not duplicate subscriptions",
+    "four views fit HD and two phone sizes without outer or horizontal scrolling",
+    "add companion opens native meshcore-ha connection configuration",
+    "unmount cleans live listeners and no uncaught browser errors"
+  ],
+  "scope": "Mock HA; desktop Edge. Does not boot HA or connect to a real radio."
+}

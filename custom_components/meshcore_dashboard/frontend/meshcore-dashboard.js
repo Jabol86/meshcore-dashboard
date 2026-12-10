@@ -1,0 +1,576 @@
+const assetVersion=new URL(import.meta.url).searchParams.get('version')||'1.2.0';
+const assetURL=name=>{const url=new URL(name,import.meta.url);url.searchParams.set('version',assetVersion);return url.href;};
+const [model,views]=await Promise.all([import(assetURL('./model.js')),import(assetURL('./views.js'))]);
+const {VERSION,METRICS,esc,time,metricEntity,entries,contacts,channels,upsert,matches,delivery,sendData,format,command,rates,path,tracePath,chartValue,chartPoints,radioQuality,recordTransmission,lastTransmission,radioTextPacket,matchDirectReception,directReception,channelReception,repeaterHops,hopLabel}=model;
+const {shell,icon,titles}=views;
+const receptionNumber=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:2});
+
+export class MeshcoreDashboard extends HTMLElement {
+
+ get notice(){return this._notice||'';}
+ set notice(value){const text=String(value||'');if(text===this._notice)return;this._notice=text;if(!text||/…$/.test(text))return;this.ensureNotices();const item={id:crypto.randomUUID(),text:text.slice(0,1200),at:Date.now(),entry:this.entry||'',name:this.entries?.().find(x=>x.id===this.entry)?.name||'MeshCore',read:false,tone:/błąd|błęd|nie udało|nie wysłano|timeout|odrzu|nie pobrano|utracono/i.test(text)?'error':/brak|wymaga|nieznan/i.test(text)?'warning':'info'};this.notifications=[item,...this.notifications].slice(0,100);this.toast=item;this.saveNotices();clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>{this.toast=null;this.updateNotifications();},6000);}
+ ensureNotices(){const key=`meshcore:notices:v1:${this._hass?.user?.id||'local'}`;if(this.noticeStorageKey===key)return;this.noticeStorageKey=key;try{const data=JSON.parse(localStorage.getItem(key)||'[]');this.notifications=Array.isArray(data)?data.filter(x=>x&&typeof x.id==='string'&&typeof x.text==='string'&&Number.isFinite(x.at)).slice(0,100):[];}catch{this.notifications=[];}}
+ saveNotices(){try{localStorage.setItem(this.noticeStorageKey,JSON.stringify(this.notifications));}catch{}}
+ updateNotifications(){this.ensureNotices();const unread=this.notifications.filter(x=>!x.read).length;this.text('#notification-count',unread?String(unread):'');const button=this.$('#notifications-toggle');if(button){button.setAttribute('aria-label',`Komunikaty: ${unread} nowych`);button.setAttribute('aria-expanded',String(!!this.$('#notifications-dialog')?.open));}const toast=this.$('#notification-toast');if(toast){toast.hidden=!this.toast;if(this.toast){this.text('#toast-text',this.toast.text);toast.dataset.tone=this.toast.tone;}}const list=this.$('#notifications-list');if(list&&this.$('#notifications-dialog')?.open)this.html(list,this.notifications.length?this.notifications.map(n=>`<article class="notification-item ${n.read?'':'unread'}" data-tone="${esc(n.tone)}"><div><b>${n.read?'':'● '}${esc(n.name)}</b><time>${esc(time(n.at/1000))}</time></div><p>${esc(n.text)}</p><button data-dismiss-notice="${esc(n.id)}" aria-label="Usuń komunikat">Usuń</button></article>`).join(''):'<p class="muted">Brak komunikatów. Nowe informacje i błędy pojawią się tutaj.</p>');this.$('#notifications-read')?.toggleAttribute('disabled',!unread);this.$('#notifications-clear')?.toggleAttribute('disabled',!this.notifications.length);}
+ bindNotifications(){const dialog=this.$('#notifications-dialog');this.$('#notifications-toggle').onclick=()=>{dialog.open?dialog.close():dialog.showModal();this.updateNotifications();};this.$('#notifications-close').onclick=()=>dialog.close();dialog.onclose=()=>this.updateNotifications();this.$('#notifications-read').onclick=()=>{this.notifications=this.notifications.map(x=>({...x,read:true}));this.saveNotices();this.updateNotifications();};this.$('#notifications-clear').onclick=()=>{this.notifications=[];this.toast=null;this.saveNotices();this.updateNotifications();};this.$('#notifications-list').onclick=e=>{const b=e.target.closest('[data-dismiss-notice]');if(!b)return;this.notifications=this.notifications.filter(x=>x.id!==b.dataset.dismissNotice);if(this.toast?.id===b.dataset.dismissNotice)this.toast=null;this.saveNotices();this.updateNotifications();};this.$('#toast-close').onclick=()=>{this.toast=null;this.updateNotifications();};this.$('#toast-open').onclick=()=>{this.toast=null;dialog.showModal();this.updateNotifications();};}
+ bindCompanionOptions(){const dialog=this.$('#companion-options');if(!dialog)return;this.$('#open-companion-options').onclick=()=>{dialog.showModal();this.updateCompanionOptions();clearInterval(this.peerTimer);this.peerTimer=setInterval(()=>{if(!dialog.open)return;this.peerIndex=(this.peerIndex||0)+1;this.updateCompanionOptions();},5000);};this.$('#close-companion-options').onclick=()=>dialog.close();dialog.onclose=()=>clearInterval(this.peerTimer);this.$('#discover-companion').onclick=()=>this.discoverCompanion();this.all('[data-peer-step]').forEach(b=>b.onclick=()=>{this.peerIndex=(this.peerIndex||0)+Number(b.dataset.peerStep);this.updateCompanionOptions();});}
+ async discoverCompanion(){if(this.scan||this.busy||this.sending||this.panelReloading||!this.entry)return;if(!this._hass?.user?.is_admin){this.notice='Wyszukiwanie wymaga konta administratora HA.';this.updateNotice();return;}const entry=this.entry,epoch=this.epoch,tag=crypto.getRandomValues(new Uint32Array(1))[0]||1;const bytes=new Uint8Array(4);new DataView(bytes.buffer).setUint32(0,tag,true);const tagHex=[...bytes].map(x=>x.toString(16).padStart(2,'0')).join('');this.scan={entry,tag:tagHex,found:new Set()};this.busy=true;this.notice='Wyszukiwanie nadajników w pobliżu…';this.updateNotice();this.updateCompanionOptions();try{await this.service('execute_command',{command:`send_node_discover_req(255, True, tag=${tag})`,record_to_console:false},entry);if(epoch!==this.epoch||entry!==this.entry)return;this.notice='Wysłano zapytanie. Nasłuchiwanie odpowiedzi przez 15 s…';this.scanTimer=setTimeout(()=>{if(!this.scan)return;const count=this.scan.found.size;this.scan=null;this.notice=count?`Wyszukiwanie zakończone: odpowiedziało ${count} nadajników.`:'Brak odpowiedzi na wyszukiwanie. Sprawdź zasięg i obsługę discovery w firmware; to nie dowodzi braku nadajników.';this.updateNotice();this.updateCompanionOptions();},15000);}catch(e){if(epoch===this.epoch){this.scan=null;this.notice=`Wyszukiwanie: błąd — ${e.message}`;}}finally{this.busy=false;if(epoch===this.epoch){this.updateNotice();this.updateCompanionOptions();}}}
+ receiveDiscovery(data){if(!['EventType.DISCOVER_RESPONSE','DISCOVER_RESPONSE'].includes(data.event_type))return;const p=data.payload||{};const key=String(p.pubkey||'').toLowerCase();if(!/^[a-f\d]{12,64}$/.test(key))return;this.heardPeers??=new Map();const number=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;const item={key,snr:number(p.SNR),rssi:number(p.RSSI),snrIn:number(p.SNR_in),at:Date.now(),hops:number(p.path_len),type:p.node_type};this.heardPeers.set(`${this.entry}/${key}`,item);if(this.heardPeers.size>150)this.heardPeers.delete(this.heardPeers.keys().next().value);if(this.scan?.entry===this.entry&&String(p.tag).toLowerCase()===this.scan.tag)this.scan.found.add(key);this.updateCompanionOptions();}
+ updateCompanionOptions(){const dialog=this.$('#companion-options');if(!dialog?.open)return;this.text('#options-companion-name',this.entries().find(x=>x.id===this.entry)?.name||'Wybierz companiona');this.text('#options-action-state',this.notice);const peers=[...(this.heardPeers||new Map()).entries()].filter(([key])=>key.startsWith(this.entry+'/')).map(([,value])=>value).sort((a,b)=>b.at-a.at);const index=peers.length?((this.peerIndex||0)%peers.length+peers.length)%peers.length:0,p=peers[index];this.text('#peer-count',peers.length?`${index+1} / ${peers.length} · zmiana co 5 s`:'Brak pomiarów discovery w tej sesji');this.text('#discovery-state',this.scan?'Nasłuchiwanie odpowiedzi…':peers.length?'Ostatnie odpowiedzi; nie oznaczają stałego połączenia.':'Uruchom wyszukiwanie. Wyniki wymagają zgodnego firmware i zdarzeń radia.');const button=this.$('#discover-companion');if(button)button.disabled=!!this.scan||!!this.busy||!!this.sending||!this.entry||!this._hass?.user?.is_admin;this.all('[data-peer-step]').forEach(b=>b.disabled=peers.length<2);if(!p){this.html('#peer-card','<p class="muted">Nie przypisujemy ostatniego SNR companiona do konkretnego nadajnika bez jego odpowiedzi.</p>');return;}const matches=this.contacts.filter(c=>c.id.startsWith(p.key)||p.key.startsWith(c.id));const name=matches.length===1?matches[0].name:`Nadajnik ${p.key.slice(0,12)}`;const q=radioQuality('last_snr',{state:p.snr});const age=Math.max(0,Math.floor((Date.now()-p.at)/1000)),stale=age>120;const bars=p.snr===null?0:p.snr>=8?4:p.snr>=0?3:p.snr>=-10?2:1;this.html('#peer-card',`<div class="peer-visual"><span>${icon('mdi:radio-handheld')}<small>Companion</small></span><div class="signal-bars ${stale?'stale':q?.tone||''}" role="img" aria-label="${esc(stale?'Pomiar historyczny':q?.label||'Brak SNR')}">${[1,2,3,4].map(n=>`<i class="${n<=bars?'lit':''}"></i>`).join('')}</div><span>${icon('mdi:radio-tower')}<small>${esc(name)}</small></span></div><b>${esc(name)}</b><code>${esc(p.key)}</code><p class="${stale?'muted':q?.tone||''}">${esc(stale?'Pomiar historyczny':q?.label||'Brak SNR')}</p><dl><div><dt>SNR odbierany tutaj</dt><dd>${p.snr===null?'—':esc(chartValue(p.snr))+' dB'}</dd></div><div><dt>RSSI odbierany tutaj</dt><dd>${p.rssi===null?'—':esc(chartValue(p.rssi))+' dBm'}</dd></div><div><dt>SNR zgłoszony przez nadajnik</dt><dd>${p.snrIn===null?'—':esc(chartValue(p.snrIn))+' dB'}</dd></div><div><dt>Trasa odpowiedzi</dt><dd>${p.hops===0?'Bezpośrednio':p.hops===null?'Nieznana':esc(p.hops)+' hopów · pomiar ostatniego odcinka'}</dd></div></dl><small>Odpowiedź discovery ${esc(time(p.at/1000))} · ${age} s temu${stale?' · wymaga ponownego pomiaru':''}</small>`);}
+
+
+ resetChannelArchive(slot){this.messages=this.messages.filter(d=>d.entry_id!==this.entry||d.message_type!=='channel'||String(d.channel_idx)!==String(slot));this.drafts.delete(this.entry+'/channel/'+slot);if(this.target===String(slot)&&this.$('#draft'))this.$('#draft').value='';try{localStorage.setItem(this.archiveKey()+'/slot/'+slot,String(Date.now()));}catch{}this.persistArchive();}
+ bindDismiss(){this.all('dialog').forEach(dialog=>{let outside=false;const isOutside=e=>{const r=dialog.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;};dialog.addEventListener('pointerdown',e=>outside=e.target===dialog&&isOutside(e));dialog.addEventListener('click',e=>{if(outside&&e.target===dialog&&isOutside(e))dialog.close();outside=false;});});}
+ archiveKey(){return `meshcore:messages:v1:${this._hass?.user?.id||'local'}/${this.entry}`;}
+ restoreArchive(){if(!this.entry||this.restoredArchive===this.archiveKey())return;this.restoredArchive=this.archiveKey();try{const data=JSON.parse(localStorage.getItem(this.archiveKey())||'[]');if(Array.isArray(data))for(const d of data.filter(d=>d?.entry_id===this.entry&&typeof d.message==='string'&&d.message.length<=2000&&['channel','direct'].includes(d.message_type)&&Date.parse(d.timestamp)>Date.now()-7*86400000).slice(-300)){if(!this.messages.some(m=>model.messageKey(m)===model.messageKey(d)))this.messages.push({...d,cached:true});}}catch{}this.messages=this.messages.slice(-600);}
+ persistArchive(){clearTimeout(this.archiveTimer);if(!this.entry)return;try{const records=this.messages.filter(d=>d.entry_id===this.entry&&typeof d.message==='string'&&!d.history).slice(-300).map(d=>({...d,rx_log_data:d.rx_log_data?.slice(-8)}));localStorage.setItem(this.archiveKey(),JSON.stringify(records));}catch{this.cacheWarning='Nie udało się zapisać wiadomości lokalnie (pamięć przeglądarki).';}}
+ queueArchive(){clearTimeout(this.archiveTimer);this.archiveTimer=setTimeout(()=>this.persistArchive(),250);}
+ channelFavorites(){const key=`meshcore:channel-favorites:v1:${this._hass?.user?.id||'local'}/${this.entry}`;this.channelFavoriteStore??=new Map();if(!this.channelFavoriteStore.has(key)){let value=[];try{value=JSON.parse(localStorage.getItem(key)||'[]');}catch{}this.channelFavoriteStore.set(key,new Set(Array.isArray(value)?value.filter(x=>/^\d{1,3}$/.test(x)):[]));}return {key,values:this.channelFavoriteStore.get(key)};}
+ toggleChannelFavorite(id){const {key,values}=this.channelFavorites();values.has(id)?values.delete(id):values.add(id);try{localStorage.setItem(key,JSON.stringify([...values]));}catch{}this.renderTargets();}
+ bindChatTools(){if(!this.$('#chat-manage'))return;if(this.$('#channel-favorite'))this.$('#channel-favorite').onclick=()=>this.toggleChannelFavorite(this.target);this.$('#chat-manage').onclick=()=>this.openChatManagement();this.$('#chat-manage-close').onclick=()=>this.$('#chat-manage-dialog').close();this.$('#clear-server-history').onclick=()=>this.clearServerHistory();this.$('#channel-form').onsubmit=e=>{e.preventDefault();this.saveChannel();};this.$('#delete-channel').onclick=()=>this.deleteChannel();this.$('#channel-slot').oninput=()=>this.updateChannelSlot();this.$('#contact-form').onsubmit=e=>{e.preventDefault();this.addChatContact();};this.$('#chat-clear-local').onclick=()=>{this.messages=this.messages.filter(d=>d.entry_id!==this.entry||!matches(d,this.mode(),this.target));this.persistArchive();this.renderMessages();this.notice='Usunięto lokalną kopię tej rozmowy. Archiwum HA pozostaje bez zmian.';this.updateNotice();};}
+ openChatManagement(){this.managementEntry=this.entry;this.$('#archive-clear-confirm').checked=false;const channel=this.config.view==='channels';this.$('#channel-form').hidden=!channel;this.$('#contact-form').hidden=channel;this.text('#chat-manage-title',channel?'Kanały na companionie':'Dodaj kontakt do companiona');this.text('#chat-manage-companion',this.entries().find(x=>x.id===this.entry)?.name||'Wybierz companiona');this.text('#chat-manage-status','');this.$('#channel-secret').value='';this.$('#contact-value').value='';this.$('#channel-overwrite').checked=false;this.$('#channel-delete-confirm').checked=false;const slot=this.channels.some(c=>c.id===this.target)?this.target:String(Array.from({length:256},(_,i)=>i).find(i=>!this.channels.some(c=>c.id===String(i)))??0);this.$('#channel-slot').value=slot;this.updateChannelSlot();this.$('#contact-discovered').innerHTML='<option value="">Wybierz odkryty kontakt…</option>'+this.contacts.filter(c=>!c.added).map(c=>`<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.id)}</option>`).join('');this.$('#chat-manage-dialog').showModal();this.updateManagementButtons();}
+ updateChannelSlot(){const slot=this.$('#channel-slot')?.value,c=this.channels.find(c=>c.id===slot);this.$('#channel-name').value=c?.name||'';this.$('#channel-overwrite').checked=false;this.$('#channel-delete-confirm').checked=false;this.text('#channel-slot-state',c?`Slot ${slot}: ${c.name}. Zapis zastąpi obecny kanał.`:`Slot ${slot}: nie jest na liście skonfigurowanych kanałów. Radio sprawdzi dostępność slotu.`);this.updateManagementButtons();}
+ updateManagementButtons(){const admin=!!this._hass?.user?.is_admin,blocked=this.busy||this.sending||this.panelReloading||!this.entry||!admin;this.all('#channel-form button,#contact-form button,#clear-server-history').forEach(b=>b.disabled=!!blocked);this.text('#management-access',admin?'Zmiany zostaną zapisane na wybranym companionie.':'Zapis wymaga konta administratora HA.');}
+ async manageCommand(command,success){if(this.busy||this.sending||this.panelReloading)return false;if(!this.entry||this.managementEntry!==this.entry)throw Error('Companion się zmienił. Otwórz okno ponownie.');if(!this._hass?.user?.is_admin)throw Error('Zapis wymaga administratora HA.');const entry=this.entry,epoch=this.epoch;this.busy=true;this.text('#chat-manage-status','Zapisywanie na companionie…');this.updateNotice();this.updateManagementButtons();try{await this.service('execute_command',{command,record_to_console:false},entry);if(epoch!==this.epoch||entry!==this.entry)return false;this.text('#chat-manage-status',success);this.notice=success;await this.refreshData();return true;}catch(e){this.text('#chat-manage-status',`Błąd: ${e.message}`);this.notice=`Zarządzanie rozmowami: ${e.message}`;return false;}finally{this.busy=false;this.updateNotice();this.updateManagementButtons();}}
+ async saveChannel(){try{const slot=Number(this.$('#channel-slot').value),name=this.$('#channel-name').value.trim(),key=this.$('#channel-secret').value.trim();const plan=model.channelPlan(slot,name,key);if(this.channels.some(c=>c.id===String(slot))&&!this.$('#channel-overwrite').checked)throw Error('Zaznacz zgodę na zastąpienie istniejącego kanału.');if(await this.manageCommand(plan.command,`Zapisano kanał ${name} w slocie ${slot}.`)){this.$('#channel-secret').value='';this.resetChannelArchive(slot);this.chooseTarget(String(slot));}}catch(e){this.text('#chat-manage-status',e.message);}}
+ async deleteChannel(){try{const slot=Number(this.$('#channel-slot').value);if(!this.channels.some(c=>c.id===String(slot)))throw Error('Wybierz istniejący kanał.');if(!this.$('#channel-delete-confirm').checked)throw Error('Zaznacz potwierdzenie usunięcia kanału z radia.');if(await this.manageCommand(model.channelDelete(slot),`Usunięto kanał ze slotu ${slot}.`)){const {key,values}=this.channelFavorites();values.delete(String(slot));this.resetChannelArchive(slot);try{localStorage.setItem(key,JSON.stringify([...values]));}catch{}if(this.target===String(slot)){this.saveDraft();this.target='';this.$('#draft').value='';this.renderTargets();this.loadHistory();}this.updateChannelSlot();}}catch(e){this.text('#chat-manage-status',e.message);}}
+ async addChatContact(){try{const mode=this.$('#contact-mode').value,value=mode==='discovered'?this.$('#contact-discovered').value:this.$('#contact-value').value.trim();const plan=model.contactPlan(mode,value,this.contacts);if(plan.existing){this.chooseTarget(plan.existing);this.$('#chat-manage-dialog').close();return;}if(await this.manageCommand(plan.command,'Zapisano kontakt na companionie.')){this.$('#contact-value').value='';if(plan.id){this.chooseTarget(plan.id);}}}catch(e){this.text('#chat-manage-status',e.message);}}
+
+
+ navigateIntegration(domain){this.all('dialog[open]').forEach(d=>d.close());history.pushState(null,'','/config/integrations/integration/'+domain);window.dispatchEvent(new Event('location-changed'));}
+ openCompanions(){const all=entries(this.rows,this.devices);this.html('#companion-list',all.map(item=>{const state=this._hass.states[metricEntity(this.rows,item.id,'node_status')];return '<div><b>'+esc(item.name)+'</b><small>'+esc(state?.state||'Stan nieznany')+'</small><code>'+esc(item.id)+'</code></div>';}).join('')||'<p>Brak skonfigurowanych companionów.</p>');this.$('#companions-dialog').showModal();}
+ bindCompanions(){this.$('#companions-close').onclick=()=>this.$('#companions-dialog').close();this.$('#companion-add').onclick=()=>this.navigateIntegration('meshcore');this.$('#dashboard-options').onclick=()=>this.navigateIntegration('meshcore_dashboard');for(const id of ['companion-add','dashboard-options'])this.$('#'+id).disabled=!this._hass?.user?.is_admin;}
+ async clearServerHistory(){if(!this._hass?.user?.is_admin||this.busy||!this.entry)return;if(!this.$('#archive-clear-confirm').checked){this.text('#chat-manage-status','Potwierdź usunięcie archiwum tego companiona.');return;}const entry=this.entry;this.busy=true;this.updateNotice();try{await this._hass.callWS({type:'meshcore_dashboard/clear_history',entry_id:entry});this.messages=this.messages.filter(d=>d.entry_id!==entry);this.persistArchive();this.history=[];this.renderMessages();this.text('#chat-manage-status','Usunięto archiwum i lokalną kopię wiadomości tego companiona.');}catch(e){this.text('#chat-manage-status','Archiwum: '+e.message);}finally{this.busy=false;this.updateNotice();}}
+ constructor(){super();this.attachShadow({mode:'open'});this.rows=[];this.devices=[];this.contacts=[];this.channels=[];this.messages=[];this.rfTextPackets=[];this.directReceptionTimer=0;this.pendingDirectReceptions=[];this.transmissions=new Map();this.history=[];this.unsubs=[];this.epoch=0;this.historyToken=0;this.chartToken=0;this.dataRequest=0;this.drafts=new Map();this.logs=new Map();this.replies=new Map();this.results=new Map();this.target='';this.rpt='';}
+ $(selector){return this.shadowRoot.querySelector(selector);}
+ all(selector){return this.shadowRoot.querySelectorAll(selector);}
+ setConfig(config){
+  if(!titles[config.view||'overview'])throw Error('MeshCore: nieznany widok.');
+  if(config.channels&&(!Array.isArray(config.channels)||config.channels.some(x=>!Number.isInteger(x)||x<0||x>255)))throw Error('channels: lista indeksów 0–255.');
+  this.saveDraft();this.config={...config,view:config.view||'overview'};this.entry=config.entry_id||'';this.target='';this.targets={};this.rpt='';this.render();
+  if(this.isConnected&&this._hass)this.start();
+ }
+ set hass(hass){this._hass=hass;const light=hass?.themes?.darkMode===false;if(this.hasAttribute('light')!==light){this.toggleAttribute('light',light);this.drawMesh();}if(this.isConnected&&this.config&&(this.connection!==hass.connection||!this.started))this.start();else this.scheduleStateUpdate();}
+ watchedStateIds(){const key=[this.entry,this.config?.view,this.rows,this.contacts,this.rpt,this.config?.entities,this.config?.rpt_entities];if(this.watchKey&&key.every((v,i)=>v===this.watchKey[i]))return this.watchIds;this.watchKey=key;const ids=new Set();for(const [name] of METRICS){const id=this.entity(name);if(id)ids.add(id);}for(const name of ['node_status','last_message_delivery','rate_limiter_tokens']){const id=this.entity(name);if(id)ids.add(id);}if(this.config?.view==='rpt'){for(const c of this.repeaters()){const id=this.entity('online',c.id);if(id)ids.add(id);}for(const name of ['battery_percentage','last_rssi','last_snr','uptime','nb_sent','nb_recv','recv_errors','airtime','rx_airtime']){const id=this.rpt&&this.entity(name,this.rpt);if(id)ids.add(id);}}this.watchIds=ids;return ids;}
+ stateChanged(){const ids=this.watchedStateIds();let changed=this.snapshotIds!==ids;if(changed){this.snapshotIds=ids;this.stateSnapshot=new Map();}for(const id of ids){const s=this._hass?.states?.[id],old=this.stateSnapshot.get(id);if(!old||old[0]!==s||old[1]!==s?.state||old[2]!==s?.attributes){this.stateSnapshot.set(id,[s,s?.state,s?.attributes]);changed=true;}}return changed;}
+ scheduleStateUpdate(){if(!this.config||!this.isConnected||!this.stateChanged()||this.stateFrame)return;this.stateFrame=requestAnimationFrame(()=>{this.stateFrame=0;if(this.isConnected)this.update();});}
+ scheduleMessages(){if(this.messageFrame)return;this.messageFrame=requestAnimationFrame(()=>{this.messageFrame=0;if(this.isConnected){this.renderMessages();this.updateConsole();}});}
+ connectedCallback(){this.flushArchive=()=>this.persistArchive();window.addEventListener('pagehide',this.flushArchive);this.measureViewport=()=>{if(!this.isConnected)return;const top=Math.max(0,this.getBoundingClientRect().top);this.style.setProperty('--meshcore-height',`${Math.max(260,(window.visualViewport?.height||innerHeight)-top)}px`);};window.addEventListener('resize',this.measureViewport);window.visualViewport?.addEventListener('resize',this.measureViewport);requestAnimationFrame(this.measureViewport);if(this._hass&&this.config)this.start();}
+ disconnectedCallback(){window.removeEventListener('pagehide',this.flushArchive);window.removeEventListener('resize',this.measureViewport);window.visualViewport?.removeEventListener('resize',this.measureViewport);this.saveDraft();this.visualObserver?.disconnect();cancelAnimationFrame(this.meshFrame);this.meshFrame=0;this.stop();}
+ getCardSize(){return 12;}
+ setLoading(loading,message=''){this.panelReloading=loading;if(message)this.notice=message;if(!loading){this.all('button,select').forEach(button=>button.disabled=false);this.update();}else this.updateNotice();}
+ exportState(){this.saveDraft();return {heardPeers:this.heardPeers,peerIndex:this.peerIndex,view:this.config.view,chartHours:this.chartHours,onlyFavorites:this.onlyFavorites,traces:this.traces,rptPane:this.rptPane,targets:{...this.targets},entry:this.entry,target:this.target,rpt:this.rpt,drafts:new Map(this.drafts),messages:[...this.messages],transmissions:new Map(this.transmissions),logs:new Map(this.logs),replies:new Map(this.replies),results:new Map(this.results)};}
+ restoreState(state){if(!state)return;if(this.config.panel_mode&&titles[state.view])this.config.view=state.view;for(const key of ['heardPeers','peerIndex','chartHours','onlyFavorites','traces','rptPane','targets','entry','target','rpt','drafts','messages','transmissions','logs','replies','results'])if(state[key]!==undefined)this[key]=state[key];this.render();}
+ switchView(view){if(!titles[view]||view===this.config.view||this.panelReloading)return;this.saveDraft();this.targets={...this.targets,[this.mode()]:this.target};this.config={...this.config,view};this.target=this.targets[this.mode()]||'';this.history=[];this.historyToken++;this.chartToken++;this.chartData=null;if(!this.busy&&!this.sending)this.notice='';this.render();this.loadHistory();this.loadChart();}
+ stop(){if(this.entry&&this.restoredArchive===this.archiveKey())this.persistArchive();clearTimeout(this.archiveTimer);clearInterval(this.peerTimer);clearTimeout(this.scanTimer);clearTimeout(this.toastTimer);this.toast=null;this.scan=null;this.traceTask?.cancel();cancelAnimationFrame(this.stateFrame);cancelAnimationFrame(this.messageFrame);clearTimeout(this.registryTimer);clearTimeout(this.directReceptionTimer);this.directReceptionTimer=0;this.rfTextPackets=[];this.pendingDirectReceptions=[];this.stateFrame=0;this.messageFrame=0;this.epoch++;this.dataRequest++;this.dataLoading=false;this.started=false;this.eventsReady=false;for(const unsub of this.unsubs.splice(0))unsub();this.connection=null;}
+ entries(){if(this.entriesRows!==this.rows||this.entriesDevices!==this.devices){this.entriesRows=this.rows;this.entriesDevices=this.devices;this.entryList=entries(this.rows,this.devices).filter(e=>!this.config.companion_ids?.length||this.config.companion_ids.includes(e.id));}return this.entryList;}
+ entity(key,prefix=''){if(this.lookupRows!==this.rows||this.lookupConfig!==this.config?.entities||this.lookupRPTConfig!==this.config?.rpt_entities){this.lookupRows=this.rows;this.lookupConfig=this.config?.entities;this.lookupRPTConfig=this.config?.rpt_entities;this.entityLookup=new Map();}const id=`${this.entry}/${prefix}/${key}`;if(!this.entityLookup.has(id))this.entityLookup.set(id,metricEntity(this.rows,this.entry,key,prefix,prefix?this.config?.rpt_entities?.[prefix]:this.config?.entities));return this.entityLookup.get(id);}
+ state(key,prefix=''){return this._hass?.states?.[this.entity(key,prefix)];}
+ mode(){return this.config?.view==='direct'?'direct':'channel';}
+ options(){return this.mode()==='channel'?this.channels:this.contacts.filter(x=>x.added);}
+ repeaters(){return this.contacts.filter(x=>x.type===2);}
+ favoriteSet(){this.favoriteStore??=new Map();const key=`meshcore:favorites:v1:${this._hass?.user?.id||'local'}/${this.entry}`;if(!this.favoriteStore.has(key)){let saved=[];try{const value=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(value))saved=value.filter(v=>typeof v==='string'&&/^[a-f\d]{12}$/i.test(v)).slice(0,2000);}catch{}this.favoriteStore.set(key,new Set(saved));}return {key,values:this.favoriteStore.get(key)};}
+ toggleFavorite(id=this.rpt){if(!id)return;const previous=this.rpt;const {key,values}=this.favoriteSet();if(values.has(id))values.delete(id);else values.add(id);try{localStorage.setItem(key,JSON.stringify([...values]));}catch{}if(this.onlyFavorites&&!values.has(this.rpt))this.rpt=this.repeaters().find(c=>values.has(c.id))?.id||'';this.renderTargets();this.updateRPT();if(previous!==this.rpt){this.chartData=null;this.loadChart();}this.updateNotice();}
+ selected(){return this.repeaters().find(x=>x.id===this.rpt);}
+ draftKey(){return `${this.entry}/${this.mode()}/${this.target}`;}
+ remoteKey(key=this.rpt){return `${this.entry}/${key}`;}
+ saveDraft(){const input=this.$('#draft');if(input)this.drafts.set(this.draftKey(),input.value);}
+ async service(service,data={},entry=this.entry){
+  if(!entry)throw Error('Wybierz companiona.');
+  const result=await this._hass.callWS({type:'call_service',domain:'meshcore',service,service_data:{...data,entry_id:entry},return_response:true});
+  const response=result?.response??result;
+  if(!response||typeof response!=='object')throw Error('Integracja nie zwróciła odpowiedzi.');
+  if(response.error)throw Error(`${response.error}${response.detail?': '+response.detail:''}`);
+  return response;
+ }
+ async sendCompanionAdvert(flood){if(this.busy||this.sending||this.panelReloading||!this.entry)return;if(!this._hass?.user?.is_admin){this.notice='Advert wymaga konta administratora HA.';this.updateNotice();return;}this.busy=true;const entry=this.entry,epoch=this.epoch;this.notice=`Companion: wysyłanie advertu ${flood?'flood':'lokalnego'}…`;this.updateNotice();try{await this.service('execute_command',{command:`send_advert ${flood?'true':'false'}`,record_to_console:false},entry);if(epoch===this.epoch)this.notice=`Companion: radio przyjęło advert ${flood?'flood':'lokalny (zero-hop)'}.`;}catch(error){if(epoch===this.epoch)this.notice=`Advert: ${error.message}`;}finally{this.busy=false;if(epoch===this.epoch)this.updateNotice();}}
+ async start(){
+  this.stop();const epoch=this.epoch,hass=this._hass;this.started=true;this.connection=hass.connection;this.notice='Ładowanie integracji…';this.render();
+  try{
+   const [rows,devices]=await Promise.all([hass.callWS({type:'config/entity_registry/list'}),hass.callWS({type:'config/device_registry/list'})]);
+   if(epoch!==this.epoch)return;this.rows=rows.filter(r=>r.platform==='meshcore');this.devices=devices;
+   const list=this.entries();if(!this.entry&&list.length===1)this.entry=list[0].id;
+   if(this.entry&&!list.some(x=>x.id===this.entry))throw Error('Nie znaleziono skonfigurowanego entry_id MeshCore.');
+   for(const type of ['meshcore_message','meshcore_delivery_update','meshcore_message_sent','meshcore_message_send_failed','entity_registry_updated','device_registry_updated']){
+    const unsub=await hass.connection.subscribeEvents(event=>{if(epoch===this.epoch)this.onEvent(event);},type);
+    if(epoch!==this.epoch){unsub();return;}this.unsubs.push(unsub);
+   }
+   if(epoch!==this.epoch)return;this.eventsReady=true;this.notice='';this.render();this.subscribeRadioText(hass,epoch);await this.refreshData();
+  }catch(error){if(epoch!==this.epoch)return;this.eventsReady=false;for(const unsub of this.unsubs.splice(0))unsub();this.notice=`Nie udało się połączyć: ${error.message||error}. Użyj Ponów połączenie.`;this.render();}
+ }
+ scheduleRegistry(event){const d=event.data||{};if(event.event_type==='entity_registry_updated'&&d.entity_id&&!d.entity_id.includes('meshcore')&&!this.rows.some(r=>r.entity_id===d.entity_id))return;if(event.event_type==='device_registry_updated'&&d.device_id&&d.action!=='create'&&!this.rows.some(r=>r.device_id===d.device_id))return;clearTimeout(this.registryTimer);this.registryTimer=setTimeout(()=>{if(this.isConnected)this.refreshRegistry();},200);}
+ async refreshRegistry(){if(this.registryPromise)return this.registryPromise;const epoch=this.epoch;this.registryPromise=(async()=>{try{const [rows,devices]=await Promise.all([this._hass.callWS({type:'config/entity_registry/list'}),this._hass.callWS({type:'config/device_registry/list'})]);if(epoch!==this.epoch)return;this.rows=rows.filter(r=>r.platform==='meshcore');this.devices=devices;this.update();}catch(e){if(epoch===this.epoch){this.notice=`Rejestr urządzeń: ${e.message}`;this.updateNotice();}}})();try{await this.registryPromise;}finally{this.registryPromise=null;}}
+ async refreshData(){this.restoreArchive();
+  if(!this.entry||this.dataLoading)return;const request=++this.dataRequest,epoch=this.epoch,entry=this.entry;this.dataLoading=true;this.updateNotice();
+  try{
+   const [c,ch]=await Promise.all([this.service('get_contacts',{},entry),this.service('get_channels',{},entry)]);
+   if(epoch!==this.epoch||entry!==this.entry)return;
+   this.contacts=contacts(c.contacts);this.channels=channels(ch.channels,this.config.channels);
+   const visibleRepeaters=this.repeaters().filter(c=>!this.onlyFavorites||this.favoriteSet().values.has(c.id));if(!visibleRepeaters.some(x=>x.id===this.rpt))this.rpt=visibleRepeaters.find(x=>x.added)?.id||visibleRepeaters[0]?.id||'';
+   this.updatedAt=new Date();this.notice='';this.update();this.loadHistory();this.loadChart();
+  }catch(e){if(epoch===this.epoch&&entry===this.entry){this.notice=`Nie pobrano kontaktów / kanałów: ${e.message}`;this.updateNotice();}}
+  finally{if(request===this.dataRequest){this.dataLoading=false;this.updateNotice();}}
+ }
+ async chooseEntry(entry){if(this.busy||this.sending||this.dataLoading)return;this.persistArchive();clearTimeout(this.scanTimer);this.scan=null;this.saveDraft();this.chartToken++;this.historyToken++;this.entry=entry;this.target='';this.targets={};this.rpt='';this.history=[];this.contacts=[];this.channels=[];this.chartData=null;this.notice='';this.pending=null;this.render();await this.refreshData();}
+
+ async subscribeRadioText(hass,epoch){
+  try{
+   const unsubscribe=await hass.connection.subscribeEvents(event=>{
+    const data=event.data;
+    if(epoch!==this.epoch||!this.entry||data?.entry_id!==this.entry)return;
+    const packet=radioTextPacket(data);
+    this.receiveDiscovery(data);if(packet)this.rfTextPackets=[...this.rfTextPackets.slice(-95),packet];
+   },'meshcore_raw_event');
+   if(epoch===this.epoch)this.unsubs.push(unsubscribe);else unsubscribe();
+  }catch{
+   // Received messages still have their standard statistics if raw events are unavailable.
+  }
+ }
+ queueDirectReception(message){
+  const registryKey=this.rows.find(row=>row.entity_id===this.entity('node_status'))?.unique_id;
+  const receiveKey=String(registryKey||'').match(/_node_status_([\da-f]{6})$/i)?.[1]
+   ||String(message.entity_id||'').match(/^binary_sensor\.meshcore_([\da-f]{6})_/i)?.[1];
+  if(!receiveKey)return;
+  this.pendingDirectReceptions.push({message,receiveKey});
+  if(this.directReceptionTimer)return;
+  this.directReceptionTimer=setTimeout(()=>{
+   this.directReceptionTimer=0;
+   const pending=this.pendingDirectReceptions.splice(0).filter(item=>item.message.entry_id===this.entry);
+   const matches=pending.map(({message,receiveKey})=>matchDirectReception(message,this.rfTextPackets,receiveKey));
+   const used=new Set();
+   pending.forEach(({message},i)=>{
+    const packet=matches[i];
+    if(packet&&matches.indexOf(packet)===matches.lastIndexOf(packet)){
+     this.messages=upsert(this.messages,{...message,radioReception:packet});this.queueArchive();
+     used.add(packet);
+    }
+   });
+   if(used.size){
+    const cutoff=Date.now()/1000-3;
+    this.rfTextPackets=this.rfTextPackets.filter(packet=>!used.has(packet)&&packet.at>=cutoff);
+    this.scheduleMessages();
+   }
+  },200);
+ }
+ onEvent(event){
+  if(['entity_registry_updated','device_registry_updated'].includes(event.event_type)){this.scheduleRegistry(event);return;}
+  const d=event.data||{};if(!this.entry||d.entry_id!==this.entry)return;
+  const type=event.event_type,previous=this.transmissions.get(this.entry);
+  const latest=recordTransmission(previous,type,d);
+  if(latest!==previous){this.transmissions.set(this.entry,latest);this.updateTransmission();}
+  if(type==='meshcore_message'&&!d.outgoing)this.pulseMesh('rx');
+  if(type==='meshcore_message_sent'&&(!previous||previous.send_id!==d.send_id))this.pulseMesh('tx');
+  if(['meshcore_message','meshcore_delivery_update'].includes(type)){
+   const data={...d,cached:false};if(event.event_type==='meshcore_delivery_update'&&d.progressive===false)data.collecting=false;
+   this.messages=upsert(this.messages,data);if(type==='meshcore_message')this.persistArchive();else this.queueArchive();this.scheduleMessages();
+   if(type==='meshcore_message'&&d.message_type==='direct'&&!d.outgoing)this.queueDirectReception(data);
+   if(d.message_type==='direct'&&!d.outgoing&&d.pubkey_prefix){const key=this.remoteKey(d.pubkey_prefix.slice(0,12));this.replies.set(key,[...(this.replies.get(key)||[]),d].slice(-20));}
+  }
+  if(event.event_type==='meshcore_message_sent'){
+   const p=this.pending;
+   if(p&&p.entry===this.entry&&matches(d,p.mode,p.target)&&d.message===p.message&&(!p.sendId||p.sendId===d.send_id)){
+    p.accepted=true;p.sendId=d.send_id;this.notice=d.progressive?'Radio przyjęło wiadomość. Oczekiwanie na ACK…':d.message_type==='direct'?(d.ack_received?'Dostarczono · ACK':'Brak potwierdzenia ACK'):'Radio przyjęło wiadomość kanałową.';
+   }
+  }
+  if(event.event_type==='meshcore_message_send_failed'){
+   this.notice=`Błąd nadania companiona: ${d.reason}${d.detail?' · '+d.detail:''}`;
+   if(this.pending&&d.message_type===this.pending.mode&&(d.message_type==='direct'||String(d.channel_idx)===this.pending.target))this.pending.failed=true;
+  }
+  this.updateNotice();
+ }
+ updateTransmission(){
+  const target=this.$('#delivery');if(!target)return;
+  const result=lastTransmission(this.state('last_message_delivery'),this.transmissions.get(this.entry));
+  if(!result){this.html(target,'<p class="muted delivery-empty">Brak ostatniego nadania</p>');return;}
+  const index=result.channelIndex??String(result.receiver||'').match(/^channel_(\d+)$/)?.[1];
+  const contact=String(result.contact||'').slice(0,12).toLowerCase();
+  const destination=result.channel
+   ?this.channels.find(c=>c.id===String(index))?.name||(index!=null?`Kanał ${index}`:result.receiver||'Kanał')
+   :this.contacts.find(c=>c.id===contact)?.name||result.receiver||contact||'Wiadomość prywatna';
+  const date=result.timestamp==null?'':time(result.timestamp);
+  this.html(target,`<strong class="transmission-status ${result.tone}">${esc(result.label)}</strong><div class="delivery-meta"><span>${esc(destination)}</span>${date&&date!=='—'?`<span>${esc(date)}</span>`:''}</div>${result.message?`<p class="message-text">${esc(result.message)}</p>`:''}${result.detail?`<small class="muted">${esc(result.detail)}</small>`:''}`);
+ }
+ pulseMesh(direction){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden||this.meshFrame)return;
+  const start=performance.now(),route=this.meshRoute=(this.meshRoute||0)+1;
+  const animate=now=>{
+   this.meshFrame=0;
+   const progress=Math.min(1,(now-start)/1050);
+   this.drawMesh(progress<1?{direction,progress,route}:null);
+   if(progress<1&&this.isConnected&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)this.meshFrame=requestAnimationFrame(animate);
+  };
+  this.meshFrame=requestAnimationFrame(animate);
+ }
+ drawMesh(pulse){
+  const canvas=this.$('.mesh-background');if(!canvas)return;
+  const width=canvas.clientWidth,height=canvas.clientHeight;if(!width||!height)return;
+  const scale=Math.min(devicePixelRatio||1,2);
+  if(canvas.width!==Math.round(width*scale)||canvas.height!==Math.round(height*scale)){
+   canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+  }
+  const ctx=canvas.getContext('2d');if(!ctx)return;
+  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,width,height);
+  const light=this.hasAttribute('light'),ink=light?'25,99,150':'115,189,239';
+  const ys=[.50,.22,.46,.74,.34,.58,.26,.56,.78,.39,.64,.27,.54,.39,.72,.48];
+  const count=Math.max(7,Math.min(16,Math.floor(width/70)));
+  const nodes=ys.slice(0,count).map((y,i)=>[width*(.03+.94*i/(count-1)),height*y]);
+  const links=[];
+  for(let i=0;i<nodes.length-1;i++){
+   links.push([nodes[i],nodes[i+1]]);
+   if(i%3===0&&nodes[i+2])links.push([nodes[i],nodes[i+2]]);
+  }
+  ctx.beginPath();
+  for(const [a,b] of links){ctx.moveTo(...a);ctx.lineTo(...b);}
+  ctx.strokeStyle=`rgba(${ink},.22)`;ctx.stroke();
+  for(const [i,[x,y]] of nodes.entries()){
+   ctx.beginPath();ctx.arc(x,y,i%3===0?2.3:1.55,0,Math.PI*2);ctx.fillStyle=`rgba(${ink},.42)`;ctx.fill();
+  }
+  if(!pulse)return;
+  const [a,b]=links[pulse.route%links.length],t=pulse.direction==='tx'?pulse.progress:1-pulse.progress;
+  const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,alpha=Math.sin(Math.PI*pulse.progress);
+  const color=pulse.direction==='tx'?(light?'44,114,58':'177,228,162'):ink;
+  ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=`rgba(${color},${.55*alpha})`;ctx.stroke();
+  ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle=`rgba(${color},${alpha})`;ctx.fill();
+ }
+ async send(){
+  if(this.sending||this.panelReloading||!this.eventsReady)return;const input=this.$('#draft');
+  try{
+   const call=sendData(this.entry,this.mode(),this.target,input.value,this.options());
+   const pending={entry:this.entry,mode:this.mode(),target:this.target,message:call.data.message,key:this.draftKey()};this.pending=pending;this.sending=true;this.notice='Przekazywanie do radia…';this.updateNotice();
+   await this._hass.callService('meshcore',call.service,call.data);
+   if(pending.accepted&&!pending.failed){this.drafts.delete(pending.key);if(pending.key===this.draftKey()&&input.value.trim()===pending.message)input.value='';}
+   else if(!pending.failed)this.notice='Brak potwierdzenia przyjęcia przez radio. Sprawdź wynik przed ponownym nadaniem.';
+  }catch(e){this.notice=`Nie wysłano: ${e.message||e}`;}finally{this.sending=false;this.updateNotice();this.updateBytes();}
+ }
+ messageEntity(){if(!this.target)return;return this.rows.find(r=>{
+  if(r.config_entry_id!==this.entry||!r.entity_id.startsWith('binary_sensor.'))return false;
+  const a=this._hass.states[r.entity_id]?.attributes||{};
+  return this.mode()==='channel'?a.channel_index!==undefined&&String(a.channel_index)===this.target:a.public_key&&String(a.public_key).slice(0,12).toLowerCase()===this.target;
+ })?.entity_id;}
+ async loadHistory(){
+  if(!['channels','direct'].includes(this.config.view))return;
+  const token=++this.historyToken,epoch=this.epoch,key=this.draftKey(),entry=this.entry,mode=this.mode(),target=this.target;
+  this.history=[];this.historyNotice=target?'Pobieranie archiwum…':'';this.renderMessages();if(!entry||!target)return;
+  let cutoff=0;try{if(mode==='channel')cutoff=Number(localStorage.getItem(this.archiveKey()+'/slot/'+target)||0);}catch{}
+  const start=new Date(Math.max(Date.now()-7*86400000,cutoff)),end=new Date(),entity=this.messageEntity();
+  let backendError='',legacyError='';
+  const [stored,legacy]=await Promise.all([
+   this._hass.callWS({type:'meshcore_dashboard/history',entry_id:entry,mode,target,limit:300,since:+start/1000}).catch(e=>{backendError=String(e.message||e);return {messages:[]};}),
+   entity?this._hass.callApi('GET','logbook/'+encodeURIComponent(start.toISOString())+'?end_time='+encodeURIComponent(end.toISOString())+'&entity='+encodeURIComponent(entity)).catch(e=>{legacyError=String(e.message||e);return [];}):Promise.resolve([])
+  ]);
+  if(token!==this.historyToken||epoch!==this.epoch||key!==this.draftKey())return;
+  const records=[...(Array.isArray(stored.messages)?stored.messages:[]).filter(d=>d.entry_id===entry&&matches(d,mode,target)).map(d=>({...d,history:true,structured:true})),...(Array.isArray(legacy)?legacy:[]).map(r=>model.archiveRecord(r,entry,mode,target)).filter(Boolean)];
+  const unique=new Map();for(const d of records){const at=new Date(d.timestamp).toISOString();if(Date.parse(at)>=+start)unique.set([at,d.message,!!d.outgoing].join('/'),{...d,timestamp:at});}
+  this.history=[...unique.values()].sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp)).slice(-300);
+  if(!this.history.length&&!backendError&&Array.isArray(legacy))this.history=legacy.filter(r=>r.entity_id===entity&&r.message&&r.when&&!r.message.startsWith('MESHCORE_ARCHIVE_V1 ')).slice(-100).map(r=>({history:true,message:r.message,timestamp:r.when,entity_id:r.entity_id}));
+  this.historyNotice=backendError?'Archiwum integracji niedostępne: '+backendError:stored.enabled===false?'Zapis nowych wiadomości w HA jest wyłączony w opcjach integracji.':'Archiwum HA + zapis lokalny · ostatnie 7 dni';if(legacyError&&!backendError)this.historyNotice+=' · starszy Logbook niedostępny';this.renderMessages();
+ }
+ async loadChart(){
+  if(!['overview','rpt'].includes(this.config.view)||!this.entry)return;
+  if(this.config.view==='rpt'&&!this.rpt){this.chartToken++;this.chartData=null;this.chartNotice='Wybierz repeater z listy.';this.renderChart();return;}
+  const prefix=this.config.view==='rpt'?this.rpt:'',token=++this.chartToken,epoch=this.epoch;
+  const ids=['nb_sent','nb_recv'].map(k=>this.entity(k,prefix));this.chartData=null;this.chartNotice='Ładowanie historii…';this.renderChart();
+  if(ids.some(x=>!x)){this.chartNotice='Brak liczników historii. Włącz diagnostykę companiona lub śledzenie RPT w integracji.';this.renderChart();return;}
+  try{
+   const end=new Date(),start=new Date(+end-86400000);
+   const result=await this._hass.callApi('GET',`history/period/${encodeURIComponent(start.toISOString())}?filter_entity_id=${encodeURIComponent(ids.join(','))}&end_time=${encodeURIComponent(end.toISOString())}&minimal_response&no_attributes`);
+   if(token!==this.chartToken||epoch!==this.epoch)return;
+   this.chartData=ids.map(id=>rates(result.find(rows=>rows[0]?.entity_id===id)||[]));this.chartEnd=+end;this.chartNotice='Średnie tempo między odczytami · Recorder';
+  }catch(e){if(token===this.chartToken&&epoch===this.epoch)this.chartNotice=`Historia niedostępna: ${e.message}`;}
+  if(token===this.chartToken&&epoch===this.epoch)this.renderChart();
+ }
+ render(){
+  if(!this.config)return;clearInterval(this.peerTimer);
+  this.visualObserver?.disconnect();
+  cancelAnimationFrame(this.meshFrame);this.meshFrame=0;
+  this.shadowRoot.innerHTML=shell(this);
+  const banner=this.$('.mesh-background'),chart=this.$('#chart');
+  this.visualObserver=new ResizeObserver(records=>{
+   for(const {target} of records){
+    if(target===banner)this.drawMesh();
+    if(target===chart)this.renderChart();
+   }
+  });
+  this.visualObserver.observe(banner);
+  if(chart)this.visualObserver.observe(chart);
+  this.$('#companion').onchange=e=>{if(e.target.value==='__manage__'){e.target.value=this.entry;this.openCompanions();}else this.chooseEntry(e.target.value);};this.bindCompanions();this.$('#retry').onclick=()=>this.start();this.$('#refresh').onclick=()=>this.refreshData();
+  this.$('#reload-panel').onclick=()=>{if(this.busy||this.sending||this.panelReloading)return;this.onRefresh?.();};
+  this.all('[data-view]').forEach(button=>button.onclick=()=>this.switchView(button.dataset.view));
+  if(this.$('#target-picker'))this.$('#target-picker').onchange=e=>this.chooseTarget(e.target.value);
+  this.all('[data-rpt-pane]').forEach(button=>button.onclick=()=>{this.rptPane=button.dataset.rptPane;this.$('.rpt-layout').dataset.pane=this.rptPane;this.all('[data-rpt-pane]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));});
+  if(this.$('#ha-menu'))this.$('#ha-menu').onclick=()=>this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));
+  if(this.$('#search'))this.$('#search').oninput=()=>this.renderTargets();
+  this.all('[data-companion]').forEach(button=>button.onclick=()=>this.sendCompanionAdvert(button.dataset.companion==='flood'));this.bindNotifications();this.bindCompanionOptions();this.bindChatTools();this.bindDismiss();
+  this.all('[data-chart-hours]').forEach(button=>button.onclick=()=>{this.chartHours=Number(button.dataset.chartHours);this.renderChart();});
+  if(this.$('#draft')){const input=this.$('#draft');input.value=this.drafts.get(this.draftKey())||'';input.oninput=()=>{this.saveDraft();this.updateBytes();};this.$('#compose').onsubmit=e=>{e.preventDefault();this.send();};this.$('#history-refresh').onclick=async()=>{await this.refreshRegistry();this.loadHistory();};}
+  if(this.config.view==='rpt')this.bindRPT();if(this.$('#chart-refresh'))this.$('#chart-refresh').onclick=()=>this.loadChart();this.update();this.renderMessages();this.renderChart();
+ }
+ metric(key,prefix='',label){
+  const d=METRICS.find(x=>x[0]===key)||[key,label||key,'blue','mdi:gauge'],entity=this.entity(key,prefix),state=this._hass?.states?.[entity];
+  return `<button class="surface metric ${d[2]}" data-entity="${esc(entity||'')}" ${entity?'':'disabled'}><span>${icon(d[3])}${esc(label||d[1])}${!prefix&&['nb_sent','nb_recv'].includes(key)?`<abbr>${key==='nb_sent'?'TX':'RX'}</abbr>`:''}</span><div class="metric-reading"><strong>${esc(format(state))}</strong>${['last_rssi','last_snr','noise_floor'].includes(key)?'<span class="radio-quality" hidden></span>':''}</div><small>${state?.last_updated?'Odczyt '+esc(time(state.last_updated)):'Brak pomiaru'}</small></button>`;
+ }
+ infoRows(rows){return `<dl>${rows.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;}
+ moreInfo(entity){this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:entity}}));}
+ bindEntities(){if(this.entityListener)return;this.entityListener=true;this.shadowRoot.addEventListener('click',event=>{const button=event.target.closest?.('[data-entity]');if(button?.dataset.entity&&!button.disabled)this.moreInfo(button.dataset.entity);});}
+ text(selector,value){const element=typeof selector==='string'?this.$(selector):selector;if(element&&element.textContent!==String(value))element.textContent=String(value);}
+ html(selector,value){const element=typeof selector==='string'?this.$(selector):selector;if(element&&element.renderedHTML!==value){element.innerHTML=value;element.renderedHTML=value;}}
+ syncMetrics(selector,definitions,prefix=''){
+  const container=this.$(selector);if(!container)return;
+  const defs=definitions.map(d=>Array.isArray(d)?d:[d]);
+  const key=JSON.stringify(defs.map(([k,label])=>[k,label,this.entity(k,prefix)]));
+  if(container.metricKey!==key){
+   container.metricKey=key;container.innerHTML=defs.map(([k,label])=>this.metric(k,prefix,label)).join('');
+  }
+  [...container.children].forEach((button,i)=>{
+   const [metric]=defs[i],entity=this.entity(metric,prefix),state=this._hass.states[entity];
+   this.text(button.querySelector('strong'),format(state));
+   this.text(button.querySelector('small'),state?.last_updated?'Odczyt '+time(state.last_updated):'Brak pomiaru');
+   const badge=button.querySelector('.radio-quality');
+   if(badge){
+    const quality=radioQuality(metric,state);
+    badge.hidden=!quality;
+    badge.className=`radio-quality ${quality?.tone||''}`;
+    badge.title=metric==='last_snr'?'Wyższy SNR = sygnał lepiej odróżnia się od szumu. Ujemny SNR też może działać w LoRa. Ocena orientacyjna, zależy od SF i warunków.':'Ocena orientacyjna, zależna od ustawień radia i warunków odbioru';
+    this.text(badge,quality?.label||'');
+   }
+   button.disabled=!entity;
+  });
+ }
+ update(){
+  if(!this.$('main')||!this._hass)return;
+  const state=this.state('node_status')?.state;this.connectionStates??=new Map();const previous=this.connectionStates.get(this.entry);this.connectionStates.set(this.entry,state);if(previous&&previous!==state&&['online','offline','unavailable'].includes(state)){this.notice=state==='online'?'Companion: połączenie przywrócone.':'Companion: utracono połączenie z radiem.';}this.text('#online',state==='online'?'● Połączony':state==='offline'||state==='unavailable'?'● Rozłączony':'● Stan nieznany');this.$('#online').className=state==='online'?'green':'muted';
+  this.syncMetrics('#summary',['nb_sent','nb_recv',this.config.view==='overview'?'last_rssi':'battery_percentage','last_snr','tx_queue_len','recv_errors']);
+  this.syncMetrics('#full-metrics',METRICS.filter(x=>!['nb_sent','nb_recv','battery_percentage','battery_voltage','last_rssi','last_snr','tx_queue_len','recv_errors'].includes(x[0])).map(([k])=>k));
+  if(this.$('#companion-name'))this.$('#companion-name').textContent=this.entries().find(x=>x.id===this.entry)?.name||'Wybierz companiona';
+  this.updateCompanionOptions();this.updateTransmission();
+  if(this.$('#network'))this.html('#network',this.infoRows([['Kontakty na radiu',this.contacts.filter(x=>x.added).length],['Kanały',this.channels.length],['Repeatery na radiu',this.repeaters().filter(x=>x.added).length],['Kredyty zapytań',format(this.state('rate_limiter_tokens'))],['Zaktualizowano',this.updatedAt?time(this.updatedAt):'—']]));
+  if(this.$('#companion-params'))this.html('#companion-params',this.infoRows(['frequency','tx_power','uptime','last_rssi','last_snr','tx_airtime','rx_airtime'].map(k=>[METRICS.find(x=>x[0]===k)[1],format(this.state(k))])));
+  if(this.$('#targets'))this.renderTargets();
+  if(this.config.view==='rpt')this.updateRPT();this.bindEntities();this.updateNotice();this.stateChanged();
+ }
+ updateNotice(){
+  this.updateManagementButtons();this.updateNotifications();this.updateCompanionOptions();const n=this.$('#notice');if(n){this.text(n,this.notice||'');n.hidden=!this.notice;}
+  const send=this.$('#send');if(send){send.disabled=!!this.sending||!this.entry||!this.eventsReady||!this.options().some(x=>x.id===this.target);this.html(send,this.sending?'Wysyłanie…':`${icon('mdi:send')} Wyślij`);}
+  const companion=this.$('#companion');if(companion)companion.disabled=!!this.config?.entry_id||!!this.busy||!!this.sending||!!this.dataLoading;
+  this.all('.target,#target-picker,[data-view]').forEach(b=>b.disabled=!!this.panelReloading);
+  this.all('[data-action],#add-confirm,#add-rpt,#console-form button,#login-form button').forEach(b=>b.disabled=!!this.busy||!this.entry||(!this.selected()?.added&&!['add-confirm','add-rpt'].includes(b.id))||(!this._hass?.user?.is_admin&&b.dataset.action!=='trace'));
+  this.all('[data-companion]').forEach(button=>button.disabled=!!this.busy||!!this.sending||!!this.panelReloading||!this.entry||!this._hass?.user?.is_admin);
+  const traceStart=this.$('#trace-start');if(traceStart)traceStart.disabled=!!this.busy||!this.selected()?.added||(this.$('#trace-mode')?.value==='manual'&&!this._hass?.user?.is_admin);
+  if(this.$('#trace-mode')){const manual=this.$('#trace-mode').value==='manual';this.$('#trace-mode').disabled=!!this.busy;this.$('#trace-timeout').disabled=!!this.busy;this.$('#trace-width').disabled=!!this.busy||!manual;this.$('#trace-path').disabled=!!this.busy||!manual;this.$('#trace-use-route').disabled=!!this.busy;}
+  if(this.$('#rpt-favorite'))this.$('#rpt-favorite').disabled=!this.rpt;
+  if(this.$('#refresh'))this.$('#refresh').disabled=!!this.dataLoading||!this.entry;
+  if(this.panelReloading){this.all('button,select').forEach(button=>button.disabled=true);}
+  const reload=this.$('#reload-panel');if(reload){reload.disabled=!!this.panelReloading||!!this.busy||!!this.sending;this.text(reload,this.panelReloading?'Odświeżanie…':'Odśwież panel');}
+ }
+ updateBytes(){const input=this.$('#draft');if(input)this.$('#byte-count').textContent=`· ${new TextEncoder().encode(input.value).length} B UTF-8${this.mode()==='direct'?' / 160 B':' · limit zależy od nazwy companiona'}`;}
+ renderTargets(){
+  const container=this.$('#targets');if(!container)return;const rpt=this.config.view==='rpt',starred=rpt||this.config.view==='channels',query=this.$('#search').value.toLowerCase();
+  const favorites=rpt?this.favoriteSet().values:this.config.view==='channels'?this.channelFavorites().values:new Set();const allOptions=rpt?this.repeaters().filter(c=>!this.onlyFavorites||favorites.has(c.id)).sort((a,b)=>Number(favorites.has(b.id))-Number(favorites.has(a.id))):this.options().sort((a,b)=>Number(favorites.has(b.id))-Number(favorites.has(a.id))),selected=rpt?this.rpt:this.target;
+  if(!container.targetNodes){container.targetNodes=new Map();container.replaceChildren();container.emptyMessage=document.createElement('p');container.emptyMessage.className='muted empty-list';container.emptyMessage.textContent='Brak odbiorców. Odśwież listę i sprawdź konfigurację integracji.';container.append(container.emptyMessage);}
+  const ids=new Set(allOptions.map(x=>x.id));for(const [id,node] of container.targetNodes)if(!ids.has(id)){(node.targetRow||node).remove();container.targetNodes.delete(id);}
+  const picker=this.$('#target-picker');if(picker&&!picker.optionNodes){picker.optionNodes=new Map();picker.replaceChildren(new Option('Wybierz '+(rpt?'RPT':'odbiorcę'),''));picker.onblur=()=>this.renderTargets();}
+  if(picker)for(const [id,node] of picker.optionNodes)if(!ids.has(id)){node.remove();picker.optionNodes.delete(id);}
+  let visible=0,pickerCursor=picker?.options[1]||null;
+  let cursor=container.firstElementChild;
+  for(const x of allOptions){let button=container.targetNodes.get(x.id);if(!button){button=document.createElement('button');button.className='target';button.dataset.id=x.id;button.innerHTML=`<span>${icon(rpt?'mdi:radio-tower':this.mode()==='channel'?'mdi:pound':'mdi:account')}<strong></strong></span><small></small>${rpt?'<i class="dot"></i>':''}`;button.onclick=()=>this.chooseTarget(button.dataset.id);container.targetNodes.set(x.id,button);if(starred){const wrapper=document.createElement('div');wrapper.className='target-row';const star=document.createElement('button');star.className='favorite-toggle';star.onclick=()=>rpt?this.toggleFavorite(button.dataset.id):this.toggleChannelFavorite(button.dataset.id);wrapper.append(button,star);button.targetRow=wrapper;container.insertBefore(wrapper,container.emptyMessage);}else container.insertBefore(button,container.emptyMessage);}
+   const row=button.targetRow||button;if(row!==cursor)container.insertBefore(row,cursor);cursor=row.nextElementSibling;
+   const status=rpt?this.remoteOnline(x):null;this.text(button.querySelector('strong'),x.name);this.text(button.querySelector('small'),rpt?status.label:this.mode()==='channel'?'Kanał '+x.id:x.id);button.classList.toggle('active',x.id===selected);button.hidden=!`${x.name} ${x.id}`.toLowerCase().includes(query);if(!button.hidden)visible++;
+   const dot=button.querySelector('.dot');if(dot&&dot.className!=='dot '+status.tone)dot.className='dot '+status.tone;
+   if(starred){const star=button.targetRow.querySelector('.favorite-toggle');this.text(star,favorites.has(x.id)?'★':'☆');star.setAttribute('aria-label',(favorites.has(x.id)?'Usuń ':'Dodaj ')+x.name+(favorites.has(x.id)?' z ulubionych':' do ulubionych'));star.setAttribute('aria-pressed',String(favorites.has(x.id)));button.targetRow.hidden=button.hidden;}
+   if(picker){let option=picker.optionNodes.get(x.id);if(!option){option=new Option('',x.id);picker.optionNodes.set(x.id,option);picker.add(option);}if(option!==pickerCursor)picker.insertBefore(option,pickerCursor);pickerCursor=option.nextElementSibling;if(!option.textContent||!picker.matches(':focus'))this.text(option,(favorites.has(x.id)?'★ ':'')+x.name+(rpt?' · '+status.label:''));}
+  }
+  const channelStar=this.$('#channel-favorite');if(channelStar){channelStar.disabled=!this.channels.some(c=>c.id===this.target);channelStar.setAttribute('aria-pressed',String(favorites.has(this.target)));this.text(channelStar,(favorites.has(this.target)?'★':'☆')+' Ulubiony');}container.emptyMessage.hidden=visible>0;if(picker&&picker.value!==selected)picker.value=selected;if(rpt&&this.$('#favorites-only')){this.$('#favorites-only').setAttribute('aria-pressed',String(!!this.onlyFavorites));this.text(this.$('#favorites-only'),this.onlyFavorites?'★ Ulubione':'☆ Ulubione');}
+ }
+ chooseTarget(id){if(this.panelReloading)return;if(!this.busy&&!this.sending)this.notice='';if(this.config.view==='rpt'){this.rpt=id;this.chartData=null;this.updateRPT();this.loadChart();}else{this.saveDraft();this.target=id;this.$('#draft').value=this.drafts.get(this.draftKey())||'';this.updateBytes();this.loadHistory();}this.renderTargets();this.updateNotice();}
+
+ receptionSummary(summary,rx,count=0){if(!summary.readingNodes){summary.innerHTML='<span></span><span></span><span></span><span class="reception-count"></span>';summary.readingNodes=[...summary.children];}const reading=(v,u)=>v==null?'—':receptionNumber.format(v)+' '+u;['RSSI '+reading(rx.rssi,'dBm'),'SNR '+reading(rx.snr,'dB'),hopLabel(rx.hops),count>1?'RX ×'+count:''].forEach((value,i)=>this.text(summary.readingNodes[i],value));summary.readingNodes[3].hidden=count<2;}
+ receptionBadges(rx){
+  const reading=(value,unit)=>value==null?'—':`${receptionNumber.format(value)} ${unit}`;
+  return `<span>RSSI ${reading(rx.rssi,'dBm')}</span><span>SNR ${reading(rx.snr,'dB')}</span><span>${hopLabel(rx.hops)}</span>`;
+ }
+ receptionRoute(rx,repeaters){
+  if(!rx.path?.length){
+   return `<p>${rx.path?.length===0?'Bez repeaterów':'Brak danych o trasie tej wiadomości'}</p>`;
+  }
+  const route=repeaterHops(rx.path,repeaters);
+  const hops=route.map(({hash,name,ambiguous})=>`<li><span>${esc(name||(ambiguous?'Kilka RPT pasuje do hasha':'Nieznany RPT'))}</span><code>${esc(hash.toUpperCase())}</code></li>`).join('');
+  return `<b>${rx.inferred?'Prawdopodobna trasa z logu radia':'Trasa odbioru'}</b><ol>${hops}</ol>`;
+ }
+ renderReception(node,message,incoming){
+  const details=node.querySelector('details');
+  const summary=details.querySelector('summary'),body=details.querySelector('.rx-copies');
+  const copies=message.message_type==='channel'?message.rx_log_data||[]:[];
+  details.hidden=!incoming&&!copies.length;
+  if(details.hidden)return;
+  details.classList.add('message-reception');
+  const repeaters=this.repeaters();
+  if(message.message_type==='direct'){
+   const rx=directReception(message);
+   this.receptionSummary(summary,rx);
+   this.html(body,this.receptionRoute(rx,repeaters));
+   return;
+  }
+  const receptions=copies.map(channelReception);
+  const first=receptions[0]||channelReception(message);
+  this.receptionSummary(summary,first,receptions.length);
+  this.html(body,receptions.length?
+   receptions.map((rx,i)=>`<section class="reception-copy"><div><b>Kopia RX ${i+1}</b><div class="reception-readings">${this.receptionBadges(rx)}</div></div>${this.receptionRoute(rx,repeaters)}</section>`).join(''):
+   this.receptionRoute(first,repeaters));
+ }
+ renderMessages(){
+  const container=this.$('#messages');if(!container)return;this.$('#conversation-title').textContent=this.options().find(x=>x.id===this.target)?.name||'Wybierz rozmowę';this.$('#history-notice').textContent=this.target?((this.historyNotice||'')+(this.cacheWarning?' · '+this.cacheWarning:'')):'';
+  const live=this.messages.filter(d=>d.entry_id===this.entry&&matches(d,this.mode(),this.target));
+  const rows=[...this.history.filter(h=>!live.some(d=>d.entity_id===h.entity_id&&Math.abs(new Date(d.timestamp)-new Date(h.timestamp))<1500&&h.message.includes(d.message))),...live];rows.sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));
+  const near=container.scrollHeight-container.scrollTop-container.clientHeight<60,previousCount=container.messageNodes?.size||0;
+  if(!rows.length){container.messageNodes=null;this.html(container,`<div class="empty">${this.target?'Brak wiadomości. Nowe pojawią się na żywo.':'Wybierz odbiorcę z listy.'}</div>`);return;}
+  if(!container.messageNodes){container.replaceChildren();container.renderedHTML=null;container.messageNodes=new Map();}
+  const keys=new Set();let cursor=container.firstElementChild;
+  for(const d of rows){const key=d.history?`h/${d.entity_id}/${d.timestamp}/${d.message}`:`m/${d.send_id||d.entity_id+'/'+d.timestamp}`;keys.add(key);let node=container.messageNodes.get(key);if(!node){node=document.createElement('article');node.innerHTML='<div class="bubble-head"><b></b><time></time></div><p class="message-text"></p><small class="delivery-status"></small><details><summary></summary><div class="rx-copies"></div></details>';container.messageNodes.set(key,node);}
+   const incoming=(!d.history||d.structured)&&!d.outgoing;
+   if(node.messageSource!==d||(incoming||d.rx_log_data?.length)&&node.routeContacts!==this.contacts){
+    node.messageSource=d;node.routeContacts=this.contacts;node.className='bubble'+(d.outgoing?' outgoing':'');
+    this.text(node.querySelector('b'),d.history?(d.structured?(d.outgoing?'Ty · archiwum HA':(d.sender_name||'Nadawca')+' · archiwum HA'):'Logbook'):d.outgoing?'Ty':d.sender_name||d.pubkey_prefix||'Nieznany nadawca');
+    this.text(node.querySelector('time'),time(d.timestamp));
+    this.text(node.querySelector('.message-text'),d.message);
+    this.text(node.querySelector('.delivery-status'),d.history?'Archiwum · kierunek i ACK nieznane':incoming?'':d.cached?'Zapis lokalny · stan z poprzedniej sesji':delivery(d));
+    this.renderReception(node,d,incoming);
+   }
+   if(node!==cursor)container.insertBefore(node,cursor);cursor=node.nextElementSibling;
+  }
+  for(const [key,node] of container.messageNodes)if(!keys.has(key)){node.remove();container.messageNodes.delete(key);}if(near&&rows.length>previousCount)container.scrollTop=container.scrollHeight;
+ }
+ renderChart(){
+  const container=this.$('#chart');if(!container)return;
+  const hours=this.chartHours||6,width=Math.round(container.clientWidth);
+  this.all('[data-chart-hours]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.chartHours)===hours)));
+  if(width<110)return;
+  if(container.chartData===this.chartData&&container.chartNotice===this.chartNotice&&container.chartHours===hours&&container.chartWidth===width)return;
+  const selected=container.chartHours===hours&&container.chartData===this.chartData?container.chartTime:null;
+  Object.assign(container,{chartData:this.chartData,chartNotice:this.chartNotice,chartHours:hours,chartWidth:width});
+  const end=this.chartEnd||Date.now(),start=end-hours*3600000;
+  const series=(this.chartData||[]).map(rows=>chartPoints(rows,start,end));
+  const points=series.flat();
+  if(!points.length){
+   container.innerHTML=`<p class="empty">${esc(this.chartData?`Brak odczytów w ostatnich ${hours} h.`:this.chartNotice||'Historia zostanie pobrana po połączeniu.')}</p>`;
+   return;
+  }
+  const compact=width<420,rpt=this.config.view==='rpt';
+  const height=rpt?(compact?64:96):compact?122:164;
+  const left=34,right=width-10,top=10,bottom=height-25;
+  const peak=Math.max(...points.map(p=>p.value),.05);
+  const magnitude=10**Math.floor(Math.log10(peak/3));
+  const step=[1,2,2.5,5,10].find(n=>n*magnitude>=peak/3)*magnitude;
+  const divisions=Math.ceil(peak/step),high=divisions*step;
+  const x=t=>left+(t-start)/(end-start)*(right-left);
+  const y=v=>bottom-v/high*(bottom-top);
+  const position=p=>[x(p.t),y(p.value)].map(n=>n.toFixed(1)).join(',');
+  const clock=t=>new Date(t).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit',timeZone:this._hass?.config?.time_zone});
+  const marks=compact?2:4;
+  const horizontal=Array.from({length:divisions+1},(_,i)=>{
+   const level=i*step,py=y(level);
+   return `<path class="grid-line" d="M${left} ${py} H${right}"/><text x="${left-5}" y="${py+4}" text-anchor="end">${esc(chartValue(level))}</text>`;
+  }).join('');
+  const times=Array.from({length:marks+1},(_,i)=>{
+   const t=start+i/marks*(end-start);
+   return `<text x="${x(t)}" y="${height-7}" text-anchor="${i===0?'start':i===marks?'end':'middle'}">${esc(clock(t))}</text>`;
+  }).join('');
+  const traces=series.map((rows,i)=>{
+   const color=i?'rx':'tx';
+   if(!rows.length)return '';
+   if(rows.length===1)return `<circle class="${color}-dot" cx="${x(rows[0].t)}" cy="${y(rows[0].value)}" r="2.5"/>`;
+   return `<polyline class="${color}-line" points="${rows.map(position).join(' ')}"/>`;
+  }).join('');
+  container.innerHTML=`
+   <div class="chart-key"><span class="green">↑ TX</span><span class="blue">↓ RX</span><small>pak./min · ${hours} h</small></div>
+   <svg class="radio-chart" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Tempo wysyłania i odbierania pakietów">
+    ${horizontal}${times}${traces}
+    <path id="chart-focus" class="chart-focus"/>
+    ${series.map((_,i)=>`<circle id="chart-dot-${i}" r="3" class="${i?'rx-dot':'tx-dot'}"/>`).join('')}
+   </svg>
+   <div class="chart-controls"><div class="chart-readout"><time></time><span class="green" data-chart-value="0"></span><span class="blue" data-chart-value="1"></span></div>
+   <input class="chart-cursor" type="range" min="0" max="1000" value="1000" aria-label="Godzina odczytu na wykresie"></div>`;
+  const graph=container.querySelector('svg'),slider=container.querySelector('.chart-cursor');
+  const paint=t=>{
+   container.chartTime=t;
+   slider.value=String(Math.round((t-start)/(end-start)*1000));
+   slider.setAttribute('aria-valuetext',clock(t));
+   this.text(container.querySelector('.chart-readout time'),clock(t));
+   graph.querySelector('#chart-focus').setAttribute('d',`M${x(t)} ${top} V${bottom}`);
+   series.forEach((rows,i)=>{
+    const point=rows.reduce((best,p)=>!best||Math.abs(p.t-t)<Math.abs(best.t-t)?p:best,null);
+    this.text(container.querySelector(`[data-chart-value="${i}"]`),`${i?'RX':'TX'} ${chartValue(point?.value)}`);
+    const dot=graph.querySelector('#chart-dot-'+i);
+    dot.style.display=point?'':'none';
+    if(point){dot.setAttribute('cx',x(point.t));dot.setAttribute('cy',y(point.value));}
+   });
+  };
+  slider.oninput=()=>paint(start+Number(slider.value)/1000*(end-start));
+  graph.onpointermove=event=>{
+   const rect=graph.getBoundingClientRect();
+   const fraction=Math.min(1,Math.max(0,((event.clientX-rect.left)*width/rect.width-left)/(right-left)));
+   paint(start+fraction*(end-start));
+  };
+  paint(selected??end);
+ }
+ remoteOnline(c){
+  if(!c.added)return {label:'Odkryty · brak monitoringu',tone:'muted'};const s=this.state('online',c.id),r=this.results.get(this.remoteKey(c.id));
+  if(s?.state==='on')return {label:'Odpowiada',tone:'green'};if(s?.state==='off')return {label:'Brak odpowiedzi',tone:'amber'};if(s?.state==='unavailable')return {label:'Dane niedostępne',tone:'muted'};
+  if(r?.success&&Date.now()-r.at<300000)return {label:'Odpowiedź '+time(new Date(r.at)),tone:'green'};return {label:'Stan nieznany',tone:'muted'};
+ }
+ updateRPT(){
+  if(!this.$('#rpt-summary'))return;
+  const c=this.selected(),list=this.repeaters(),s=c?this.remoteOnline(c):{label:'Wybierz RPT',tone:'muted'};
+  this.html('#rpt-summary',[['Repeatery',list.length,'mdi:radio-tower'],['Odpowiadają',list.filter(x=>this.remoteOnline(x).tone==='green').length,'mdi:check-circle-outline'],['Brak odpowiedzi',list.filter(x=>this.remoteOnline(x).tone==='amber').length,'mdi:alert-outline'],['Stan nieznany',list.filter(x=>this.remoteOnline(x).tone==='muted').length,'mdi:help-circle-outline']].map(([label,n,i])=>`<div class="surface metric"><span>${icon(i)}${label}</span><strong>${n}</strong></div>`).join(''));
+  this.text('#rpt-name',c?.name||'Wybierz RPT');this.text('#rpt-key',c?.id||'');this.text('#rpt-online',s.label);this.$('#rpt-online').className=s.tone;this.text('#rpt-actions-title',c?'Zarządzanie · '+c.name:'Zarządzanie RPT');this.text('#rpt-route',c?path(c):'—');
+  if(c)this.syncMetrics('#rpt-metrics',[['battery_percentage','Bateria'],['last_rssi','RSSI'],['last_snr','SNR'],['uptime','Czas pracy'],['nb_sent','Pakiety TX'],['nb_recv','Pakiety RX'],['recv_errors','Błędy RX'],['airtime','TX airtime'],['rx_airtime','RX airtime']],c.id);else{this.$('#rpt-metrics').metricKey=null;this.html('#rpt-metrics','<p class="muted">Brak wybranego repeatera.</p>');}
+  this.text('#remote-result',this.results.get(this.remoteKey())?.text||'Brak zapytania w tej sesji. Akcje wysyłają pojedyncze zapytania do wybranego RPT.');this.bindEntities();this.updateConsole();
+  const favorite=this.$('#rpt-favorite');if(favorite){const active=this.favoriteSet().values.has(this.rpt);this.text(favorite,active?'★':'☆');favorite.setAttribute('aria-pressed',String(active));favorite.setAttribute('aria-label',(active?'Usuń z':'Dodaj do')+' ulubionych');}
+  this.text('#console-target',c?`${c.name} · ${c.id}`:'Wybierz RPT');this.renderTraceResult();
+ }
+ bindRPT(){
+  this.all('[data-action]').forEach(b=>b.onclick=()=>b.dataset.action==='trace'?this.openTrace():this.runRPT(b.dataset.action));
+  this.$('#rpt-favorite').onclick=()=>this.toggleFavorite();this.$('#favorites-only').onclick=()=>{this.onlyFavorites=!this.onlyFavorites;const favorites=this.favoriteSet().values;if(this.onlyFavorites&&!favorites.has(this.rpt))this.rpt=this.repeaters().find(c=>favorites.has(c.id))?.id||'';this.renderTargets();this.updateRPT();this.loadChart();this.updateNotice();};
+  const consoleDialog=this.$('#console-dialog');this.$('#open-console').onclick=()=>{this.$('#console-modal-body').append(this.$('.console'));consoleDialog.showModal();this.$('#command').focus();};this.$('#close-console').onclick=()=>consoleDialog.close();consoleDialog.onclose=()=>{this.$('#console-home')?.append(this.$('.console'));};
+  this.$('#clear-console').onclick=()=>{this.logs.delete(this.remoteKey());this.replies.delete(this.remoteKey());this.updateConsole();};this.all('[data-cli]').forEach(button=>button.onclick=()=>{this.$('#command').value=button.dataset.cli;this.$('#command').focus();});
+  this.$('#command').onkeydown=event=>{if(!['ArrowUp','ArrowDown'].includes(event.key))return;const history=(this.logs.get(this.remoteKey())||[]).filter(x=>x.label.startsWith('Polecenie: ')).map(x=>x.label.slice(11));if(!history.length)return;event.preventDefault();this.consoleHistoryIndex=Math.min(history.length,Math.max(0,(this.consoleHistoryIndex??history.length)+(event.key==='ArrowUp'?-1:1)));this.$('#command').value=history[this.consoleHistoryIndex]||'';};
+  this.$('#trace-close').onclick=()=>this.$('#trace-dialog').close();this.$('#trace-form').onsubmit=e=>{e.preventDefault();this.runRPT('trace');};for(const id of ['#trace-mode','#trace-width','#trace-path'])this.$(id).oninput=()=>this.updateTracePreview();
+  this.$('#trace-use-route').onclick=()=>{const c=this.selected();if(!c)return;const width=(Number(c.out_path_hash_mode||0)+1)*2;this.$('#trace-mode').value='manual';this.$('#trace-width').value='1';this.$('#trace-path').value=(String(c.out_path||'').match(new RegExp(`.{1,${width}}`,'g'))||[]).map(x=>x.slice(0,2)).join(',');this.updateTracePreview();};
+  this.$('#login-form').onsubmit=e=>{e.preventDefault();const p=this.$('#password'),value=p.value;p.value='';this.runRPT('login',value);};
+  this.$('#console-form').onsubmit=e=>{e.preventDefault();this.consoleHistoryIndex=undefined;this.runRPT('console',this.$('#command').value);};
+  this.$('#rpt-device').onclick=()=>{const row=this.rows.find(r=>r.entity_id===this.entity('nb_sent',this.rpt));if(row?.device_id){history.pushState(null,'',`/config/devices/device/${encodeURIComponent(row.device_id)}`);window.dispatchEvent(new Event('location-changed'));}else{this.notice='Dodaj RPT do śledzonych stacji: Ustawienia → Urządzenia i usługi → MeshCore → Konfiguruj.';this.updateNotice();}};
+  this.$('#add-rpt').onclick=()=>{const s=this.$('#discovered-rpt');s.innerHTML=this.repeaters().filter(x=>!x.added).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.id)}</option>`).join('');if(!s.options.length){this.notice='Brak odkrytych RPT do dodania. Sprawdź odkryte kontakty w integracji.';this.updateNotice();return;}this.$('#add-dialog').showModal();};
+  this.$('#add-cancel').onclick=()=>this.$('#add-dialog').close();this.$('#add-confirm').onclick=()=>{const key=this.$('#discovered-rpt').value;this.$('#add-dialog').close();this.runRPT('add','',key);};
+ }
+ openTrace(){const c=this.selected();if(!c?.added)return;const key=this.remoteKey();if(this.traceDialogKey!==key){this.traceDialogKey=key;this.$('#trace-mode').value='auto';this.$('#trace-path').value='';this.$('#trace-width').value='1';}this.text('#trace-target',`Cel: ${c.name} · ${c.id}`);this.updateTracePreview();this.renderTraceResult();this.$('#trace-dialog').showModal();}
+ updateTracePreview(){if(!this.$('#trace-preview'))return;const c=this.selected();if(!c)return;try{const manual=this.$('#trace-mode').value==='manual';const plan=manual?tracePath(c.id,this.$('#trace-path').value,Number(this.$('#trace-width').value)):null;this.text('#trace-preview',manual?`Companion → ${plan.outbound.join(' → ')} → ${plan.roundtrip.slice(plan.outbound.length).join(' → ')}${plan.roundtrip.length>plan.outbound.length?' → ':''}Companion`:`Do ${c.name}: ${path(c)}. Integracja zbada trasę zapisaną lub najpierw ją odkryje.`);}catch(error){this.text('#trace-preview',error.message);}this.updateNotice();}
+ renderTraceResult(){const container=this.$('#trace-result');if(!container)return;const result=this.traces?.get(this.remoteKey());if(!result){this.html(container,'<p class="muted">Wybierz tryb i uruchom badanie. Wynik będzie przypisany do wybranego RPT.</p>');return;}if(result.error){this.html(container,`<p class="notice">${esc(result.error)}</p>`);return;}const t=result.trace||{};this.html(container,`<div class="trace-summary"><b>${esc(chartValue(t.round_trip_ms))} ms</b><span>${esc(t.hops??t.path_len??'—')} hopów RTT</span><span>Powrót SNR ${esc(t.final_snr??t.path?.at(-1)?.snr??'—')} dB</span></div><div class="trace-hops">${(t.path||[]).map((hop,i)=>`<span><small>${i+1}</small><b>${esc(hop.hash||'Companion')}</b><em>${esc(hop.snr??'—')} dB</em></span>`).join('')}</div>${t.requested_path?`<p class="caption">Trasa wysłana: ${esc(t.requested_path)}</p>`:''}`);}
+ async manualTrace(key,timeout){const entry=this.entry,plan=tracePath(key,this.$('#trace-path').value,Number(this.$('#trace-width').value)),tag=crypto.getRandomValues(new Uint32Array(1))[0],started=performance.now();let unsub,timer,finish,done=false,unsubscribed=false;const cleanup=()=>{if(unsub&&!unsubscribed){unsubscribed=true;unsub();}};
+  const waiting=new Promise((resolve,reject)=>{finish=(error,payload)=>{if(done)return;done=true;clearTimeout(timer);cleanup();if(this.traceTask?.tag===tag)this.traceTask=null;if(error)reject(error);else resolve({trace:{...payload,hops:payload.path_len??payload.path?.length??0,round_trip_ms:Math.round(performance.now()-started),final_snr:payload.path?.at(-1)?.snr,requested_path:plan.roundtrip.join(' → '),mode:'manual'}});};});waiting.catch(()=>{});this.traceTask={tag,cancel:()=>finish(Error('Badanie przerwane po zamknięciu panelu.'))};
+  try{unsub=await this._hass.connection.subscribeEvents(event=>{const d=event.data||{};if(d.entry_id===entry&&['EventType.TRACE_DATA','TRACE_DATA'].includes(d.event_type)&&Number(d.payload?.tag)===tag)finish(null,d.payload);},'meshcore_raw_event');if(done){cleanup();return await waiting;}timer=setTimeout(()=>finish(Error('Timeout: brak odpowiedzi na zadaną trasę.')),timeout*1000);await Promise.race([this.service('execute_command',{command:`send_trace 0 ${tag} ${plan.flags} ${plan.path}`,record_to_console:false},entry),waiting.then(()=>null)]);return await waiting;}catch(error){finish(error);throw error;}finally{clearTimeout(timer);cleanup();if(this.traceTask?.tag===tag)this.traceTask=null;}
+ }
+ async runRPT(action,value='',key=this.rpt){
+  if(this.busy||this.panelReloading)return;const selected=this.repeaters().find(x=>x.id===key);
+  if(!selected||(!selected.added&&action!=='add')){this.notice='Wybierz RPT dodany do companiona.';this.updateNotice();return;}
+  if(!this._hass.user?.is_admin&&(action!=='trace'||this.$('#trace-mode')?.value==='manual')){this.notice='Ta akcja wymaga konta administratora HA.';this.updateNotice();return;}
+  const entry=this.entry,remoteKey=`${entry}/${key}`,epoch=this.epoch,label=action==='login'?'Logowanie (hasło ukryte)':action==='console'?`Polecenie: ${value}`:action;
+  this.busy=true;if(action==='trace')this.html('#trace-result','<p class="trace-pending">Badanie w toku — oczekiwanie na odpowiedź radia…</p>');this.notice=`${selected.name}: ${action==='login'?'logowanie':action}…`;this.updateNotice();
+  try{
+   const timeout=Number(this.$('#trace-timeout')?.value||15);if(action==='trace'&&(!Number.isFinite(timeout)||timeout<5||timeout>60))throw Error('Timeout musi wynosić od 5 do 60 sekund.');
+   const response=action==='trace'?(this.$('#trace-mode')?.value==='manual'?await this.manualTrace(key,timeout):await this.service('trace',{pubkey_prefix:key,timeout},entry)):await this.service('execute_command',{command:command(action,key,value),record_to_console:false},entry);
+   const output=action==='login'?'Żądanie logowania zakończone. Uprawnienia potwierdź odczytem statusu.':JSON.stringify(response,null,2);
+   this.results.set(remoteKey,{success:['status','telemetry','neighbours','basic','trace'].includes(action),at:Date.now(),text:output});this.log(remoteKey,label,output);
+   if(action==='trace'){this.traces??=new Map();this.traces.set(remoteKey,{...response,at:Date.now()});}
+   if(epoch===this.epoch&&entry===this.entry){this.notice=`${selected.name}: ${['console','advert_local','advert_flood','discover_neighbours'].includes(action)?'radio przyjęło polecenie; odpowiedzi szukaj w konsoli':action==='add'?'dodano do radia; włącz śledzenie w konfiguracji integracji':'zapytanie zakończone'}`;if(action==='console'&&remoteKey===this.remoteKey()&&this.$('#command'))this.$('#command').value='';if(action==='add')await this.refreshData();this.updateRPT();this.renderTargets();}
+  }catch(e){const text=action==='login'?'Nie udało się zalogować. Sprawdź hasło, trasę i uprawnienia.':String(e.message||e);if(action==='trace'){this.traces??=new Map();this.traces.set(remoteKey,{error:text,at:Date.now()});this.renderTraceResult();}this.log(remoteKey,label,'Błąd: '+text);if(epoch===this.epoch&&entry===this.entry){this.notice=`${selected.name}: ${text}`;this.updateConsole();}}
+  finally{this.busy=false;if(epoch===this.epoch)this.updateNotice();}
+ }
+ log(key,label,text){this.logs.set(key,[...(this.logs.get(key)||[]),{at:Date.now(),label,text}].slice(-20));}
+ updateConsole(){const output=this.$('#console-output');if(!output)return;const key=this.remoteKey(),logs=this.logs.get(key),replies=this.replies.get(key);if(output.consoleKey===key&&output.consoleLogs===logs&&output.consoleReplies===replies)return;output.consoleKey=key;output.consoleLogs=logs;output.consoleReplies=replies;const near=output.scrollHeight-output.scrollTop-output.clientHeight<50;const rows=[...(logs||[]).map(c=>({at:c.at,html:`<b>&gt; ${esc(c.label)}</b><pre>${esc(c.text)}</pre>`})),...(replies||[]).map(d=>({at:+new Date(d.timestamp),html:`<b>← Odpowiedź RPT</b><pre>${esc(d.message)}</pre>`}))].sort((a,b)=>a.at-b.at);output.innerHTML=rows.map(r=>`<div><small>${esc(time(new Date(r.at)))}</small>${r.html}</div>`).join('')||'<p class="muted">Historia wybranego RPT w bieżącej sesji.</p>';if(near)output.scrollTop=output.scrollHeight;}
+
+}
+const contentTag=`meshcore-content-${assetVersion.replace(/[^a-z0-9-]/gi,'-').toLowerCase()}`;
+if(!customElements.get(contentTag))customElements.define(contentTag,MeshcoreDashboard);
+export function createMeshcoreDashboard(config,styles,onRefresh,state){
+ const element=document.createElement(contentTag);element.styles=styles;element.onRefresh=onRefresh;element.setConfig(config);element.restoreState(state);
+ return {element,setHass:hass=>{element.hass=hass;},setLoading:(loading,message)=>element.setLoading(loading,message),exportState:()=>element.exportState()};
+}

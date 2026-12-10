@@ -1,0 +1,43 @@
+{
+  "title": "MeshCore Dashboard",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up MeshCore Dashboard",
+        "description": "Configure USB, Bluetooth (BLE) or Wi-Fi/TCP companion connections in [MeshCore](/config/integrations/integration/meshcore) first. Add one MeshCore integration entry per companion. An empty selection includes all present and future companions. The optional archive stores received and sent channel/private messages locally on this Home Assistant instance.",
+        "data": {
+          "title": "Sidebar title",
+          "companion_ids": "Companions shown in this dashboard (empty = all)",
+          "archive_enabled": "Archive messages on Home Assistant",
+          "archive_days": "Archive retention (days)",
+          "archive_limit": "Maximum archived messages (total)"
+        }
+      }
+    },
+    "error": {
+      "meshcore_required": "Configure at least one companion in the MeshCore integration first.",
+      "invalid_title": "Enter a non-empty sidebar title."
+    },
+    "abort": {
+      "already_configured": "MeshCore Dashboard is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Dashboard options",
+        "description": "Manage USB/BLE/Wi-Fi connections in the MeshCore integration. Empty companion selection includes all devices. Disabling archiving stops new writes; existing history remains until expiry or explicit deletion.",
+        "data": {
+          "title": "Sidebar title",
+          "companion_ids": "Visible companions (empty = all)",
+          "archive_enabled": "Archive messages",
+          "archive_days": "Retention (days)",
+          "archive_limit": "Maximum archived messages (total)"
+        }
+      }
+    },
+    "error": {
+      "invalid_title": "Enter a non-empty title."
+    }
+  }
+}

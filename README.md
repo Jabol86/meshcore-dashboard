@@ -1,2 +1,100 @@
-# meshcore-dashboard
-Home Assistant HACS dashboard for MeshCore networks: multiple USB, BLE and Wi-Fi/TCP companions, channels, messages, repeaters and local archive.
+# MeshCore Dashboard for Home Assistant
+
+**HACS custom integration · 1.7.0 beta 1 · MIT**
+
+A sidebar dashboard for MeshCore networks using one or more companions connected through **USB, Bluetooth (BLE), or Wi-Fi/TCP**. Radio connections are managed by [meshcore-ha](https://github.com/meshcore-dev/meshcore-ha); this integration adds the dashboard and a local message archive.
+
+The dashboard currently uses Polish labels. Setup and integration options are available in English and Polish. This is a beta: contract/unit tests and browser tests do not replace a trial on a real Home Assistant installation and radio.
+
+## Features
+
+- Companion counters, signal information, radio activity and local/flood adverts.
+- Channels and direct messages, with channel management and local favorites.
+- Multiple repeaters: statistics, favorites, console, adverts, discovery and route trace.
+- Notifications with history and outside-click dismissal.
+- Persistent archive on the Home Assistant host, also while the dashboard is closed.
+- Companion selection in integration options; an empty selection includes current and future MeshCore entries.
+- A documented message interface for separate private integrations. **No bot implementation, automatic replies, bot settings or private allowlists are included.**
+
+## Requirements
+
+- Home Assistant 2025.6.0 or newer.
+- HACS and a configured [meshcore-ha 3.x](https://github.com/meshcore-dev/meshcore-ha) installation.
+- At least one companion with compatible MeshCore companion firmware.
+- USB/BLE/TCP connectivity as supported by meshcore-ha. A BLE proxy does not replace a local Bluetooth adapter for PIN pairing; see its [installation guide](https://github.com/meshcore-dev/meshcore-ha/blob/main/docs/docs/installation.md).
+
+MeshCore Dashboard does not open a second connection to the radio. Do not configure the same radio twice. Different companions should each have their own MeshCore integration entry.
+
+## Install through HACS
+
+1. In HACS, open **⋮ → Custom repositories**.
+2. Add `https://github.com/Jabol86/meshcore-dashboard`, category **Integration**.
+3. Download **MeshCore Dashboard** and restart Home Assistant.
+4. Open **Settings → Devices & services → Add integration → MeshCore Dashboard**.
+5. Choose the companion entries to show, or leave the list empty for all devices. Choose archive settings and finish.
+6. Open **MeshCore** in the sidebar: `/meshcore-dashboard`.
+
+No `panel_custom`, Lovelace resource or archive automation YAML is required. This repository is a custom HACS repository; it is not claimed to be listed in the default HACS catalogue.
+
+Manual alternative: copy `custom_components/meshcore_dashboard` into `/config/custom_components/meshcore_dashboard`, restart HA, then add the integration through Settings.
+
+## Adding USB, BLE or Wi-Fi companions
+
+Open the companion selector in the dashboard and choose **＋ Dodaj / zarządzaj companionami**. **Dodaj / skonfiguruj companion** opens the MeshCore integration page, where you add another entry and choose its transport. Return to the dashboard and use **Ponów połączenie** to refresh the registry.
+
+**Wybierz urządzenia widoczne w panelu** opens MeshCore Dashboard settings. Its options select which existing MeshCore entries to show; connection addresses and pairing credentials stay in meshcore-ha. This avoids publishing or duplicating transport configuration.
+
+## Archive
+
+Archiving is configurable during setup and in integration options:
+
+| Setting | Default | Range |
+| --- | --- | --- |
+| Enabled | Yes | On/off |
+| Retention | 7 days | 1–30 days |
+| Maximum messages | 5000 total | 100–20000 |
+
+Messages are kept locally in HA storage, not sent to an external server. Changes are normally written after a short debounce and flushed on unload/shutdown through HA storage. An abrupt power loss can lose the last few seconds. The dashboard reads up to 300 messages of a conversation from the last 7 days. Increasing storage retention keeps more data available through the documented API.
+
+Disabling archiving stops new writes; it does not immediately delete existing messages. The channel/contact management dialog has an explicit, administrator-only action to clear the selected companion's server archive. Removing the integration entry deletes the stored archive. Browser-local copies are separate and have their own clear action.
+
+Archive reads require authentication. Non-administrators see only messages associated with conversation entities they can read in HA; records without such an entity are restricted to administrators. Radio writes remain protected by meshcore-ha's permissions.
+
+The archive starts collecting after installation. It cannot recover packets HA never received. Structured entries from the previous `meshcore-history.yaml` Logbook package are also read when available, subject to Recorder retention.
+
+## Migration from the manually copied panel
+
+1. Back up your HA configuration and install this integration.
+2. Confirm that the new `/meshcore-dashboard` panel works with the correct companions.
+3. Remove only the old MeshCore `panel_custom` entry pointing at `/local/meshcore-dashboard/meshcore-dashboard-loader.js`. Leave other panels, such as Tablet or Energy, unchanged.
+4. Disable/remove the separate **MeshCore · archiwum rozmów panelu** automation/package after confirming the new archive. Historical Logbook entries are not deleted.
+5. After removing old YAML configuration, check configuration and restart HA. The old `/config/www/meshcore-dashboard/` files can be retained as a fallback until migration is verified.
+
+Browser favorites and local messages use the same per-user/per-companion storage keys, so they remain available on the same HA origin. This integration does not install, publish or enable any separate bot package.
+
+## Updates and removal
+
+Download updates through HACS, restart HA and reload the browser. **Odśwież panel** reloads frontend modules/styles; it cannot reload Python backend changes. Integration option changes reload the integration automatically.
+
+Remove the integration in **Settings → Devices & services** to remove its sidebar panel and archive. HACS removal then removes the component files. Local browser favorites/messages remain until cleared locally.
+
+## Private consumers
+
+See [docs/API.md](docs/API.md) for the versioned message event and authenticated history endpoints. Private implementations stay in a different repository or local integration; their source and configuration need not be added here.
+
+## Development and validation
+
+```sh
+python -m pip install -r tests/requirements.txt
+python -m pytest -q
+npm install
+npx playwright install chromium
+npm test
+npm run test:browser
+```
+
+Python tests use explicit Home Assistant contract doubles; they do not boot HA. Browser tests use a marked mock HA fixture and never connect to a real radio. Run the [installation checklist](docs/INSTALL-PL.md) on a test HA before treating the beta as production-ready.
+
+The UI is migrated from the manually installed v1.6 dashboard. MeshCore protocol/reference projects are linked for interoperability; their integrations and SDK are not vendored here.
+
+License: [MIT](LICENSE), Copyright 2026 Jabol86.

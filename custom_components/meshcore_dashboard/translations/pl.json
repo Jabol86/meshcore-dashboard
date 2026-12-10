@@ -1,0 +1,43 @@
+{
+  "title": "MeshCore Dashboard",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Skonfiguruj MeshCore Dashboard",
+        "description": "Najpierw skonfiguruj companiony USB, Bluetooth (BLE) lub Wi-Fi/TCP w [MeshCore](/config/integrations/integration/meshcore). Każdy companion to osobny wpis integracji MeshCore. Pusta lista oznacza wszystkie obecne i przyszłe urządzenia. Opcjonalne archiwum zapisuje lokalnie w HA odebrane i wysłane wiadomości kanałowe oraz prywatne.",
+        "data": {
+          "title": "Nazwa w menu bocznym",
+          "companion_ids": "Widoczne companiony (puste = wszystkie)",
+          "archive_enabled": "Archiwizuj wiadomości w Home Assistant",
+          "archive_days": "Przechowywanie archiwum (dni)",
+          "archive_limit": "Maksymalna liczba wiadomości (łącznie)"
+        }
+      }
+    },
+    "error": {
+      "meshcore_required": "Najpierw skonfiguruj przynajmniej jednego companiona w integracji MeshCore.",
+      "invalid_title": "Podaj niepustą nazwę panelu."
+    },
+    "abort": {
+      "already_configured": "MeshCore Dashboard jest już skonfigurowany."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje panelu",
+        "description": "Połączenia USB/BLE/Wi-Fi dodajesz w integracji MeshCore. Pusta lista companionów pokazuje wszystkie urządzenia. Wyłączenie archiwizacji zatrzymuje nowy zapis; istniejąca historia zostaje do upływu retencji lub jej usunięcia.",
+        "data": {
+          "title": "Nazwa w menu bocznym",
+          "companion_ids": "Widoczne companiony (puste = wszystkie)",
+          "archive_enabled": "Archiwizuj wiadomości",
+          "archive_days": "Przechowywanie (dni)",
+          "archive_limit": "Maksymalna liczba wiadomości (łącznie)"
+        }
+      }
+    },
+    "error": {
+      "invalid_title": "Podaj niepustą nazwę."
+    }
+  }
+}
