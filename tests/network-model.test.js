@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {suggestRepeaters,traceToken,replaceTraceName,coordinates,mercator,distanceKm,traceSequence,hexMesh} from '../custom_components/meshcore_dashboard/frontend/model.js';
+import {suggestRepeaters,traceToken,replaceTraceName,coordinates,mercator,distanceKm,traceSequence,hexMesh,traceReadings} from '../custom_components/meshcore_dashboard/frontend/model.js';
 const list=[{id:'aabbccddeeff',name:'WPI Łąwki',type:2},{id:'abcdef123456',name:'RPT Dach',type:2},{id:'112233445566',name:'Osoba',type:1}];
 test('name suggestions match Polish letters and exclude the target and people',()=>{
  assert.deepEqual(suggestRepeaters(list,'lawki').map(c=>c.id),['aabbccddeeff']);
@@ -30,4 +30,10 @@ test('honeycomb consists of shared hexagon edges without triangular diagonals',(
  const mesh=hexMesh(1000,150),neighbors=mesh.nodes.map(()=>new Set());for(const [a,b] of mesh.links){neighbors[a].add(b);neighbors[b].add(a);assert.ok(Math.abs(Math.hypot(mesh.nodes[a][0]-mesh.nodes[b][0],mesh.nodes[a][1]-mesh.nodes[b][1])-32)<1e-6);}
  assert.ok(mesh.cells.every(c=>c.length===6&&new Set(c).size===6));assert.ok(neighbors.every(n=>n.size<=3));
  for(const [a,b] of mesh.links)for(const c of neighbors[a])assert.equal(neighbors[b].has(c),false);
+});
+test('trace readings name receivers, preserve exact SNR and distinguish the return',()=>{
+ const known=[{id:'24fb7ee576b7',name:'Nerv RPT',type:2},{id:'9abe32c7b05e',name:'WPI Prażmów',type:2}];
+ const rows=traceReadings({outbound_count:2,path:[{hash:'24fb',snr:12.75},{hash:'9abe',snr:.75},{hash:'24fb',snr:5.5},{snr:11}]},known,'NervBOT');
+ assert.deepEqual(rows.map(r=>r.name),['Nerv RPT','WPI Prażmów','Nerv RPT','NervBOT']);assert.deepEqual(rows.map(r=>r.direction),['Tam','Tam','Powrót','Powrót do companiona']);assert.deepEqual(rows.map(r=>r.snr),[12.75,.75,5.5,11]);assert.equal(rows[1].from,'Nerv RPT');assert.equal(rows.at(-1).bars,4);
+ const ambiguous=traceReadings({path:[{hash:'24',snr:null}]},[...known,{id:'24abcdef1234',name:'Inny RPT',type:2}])[0];assert.equal(ambiguous.ambiguous,true);assert.equal(ambiguous.bars,0);assert.equal(ambiguous.snr,null);assert.notEqual(ambiguous.name,'Nerv RPT');
 });

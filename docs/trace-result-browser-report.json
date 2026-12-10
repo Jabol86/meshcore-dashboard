@@ -1,0 +1,8 @@
+{
+  "checks": [
+    "named receivers, direction arrows, exact SNR and graphical signal bars are shown per segment",
+    "missing SNR is not zero and ambiguous hashes never claim a unique repeater name",
+    "trace result stays readable in desktop horizontal and phone vertical layouts"
+  ],
+  "scope": "Mock HA; actual radio not tested."
+}

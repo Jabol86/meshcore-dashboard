@@ -1,4 +1,4 @@
-export const VERSION='1.7.5';
+export const VERSION='1.7.6';
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],
  ['battery_percentage','Bateria','amber','mdi:battery'],['last_rssi','Ostatni RSSI','blue','mdi:signal'],
@@ -317,4 +317,16 @@ export function hexMesh(width,height,radius=32){
   for(let i=0;i<6;i++)cell.push(vertex(cx+radius*Math.cos(i*Math.PI/3),cy+radius*Math.sin(i*Math.PI/3)));
   cells.push(cell);for(let i=0;i<6;i++){const a=cell[i],b=cell[(i+1)%6],key=[Math.min(a,b),Math.max(a,b)].join('/');if(!edges.has(key)){edges.add(key);links.push([a,b]);}}
  }return {nodes,links,cells};
+}
+
+export function traceReadings(trace,known=[],companion='Companion'){
+ const path=Array.isArray(trace?.path)?trace.path:[],outbound=Number.isInteger(trace?.outbound_count)?trace.outbound_count:null;
+ const rows=path.map((hop,index)=>{
+  const hash=typeof hop?.hash==='string'?hop.hash.toLowerCase():'',final=!hash&&index===path.length-1;
+  const matches=hash&&/^[a-f\d]{2,16}$/.test(hash)?known.filter(c=>c.type===2&&c.id?.toLowerCase().startsWith(hash)):[];
+  const name=final?companion:matches.length===1?matches[0].name:matches.length>1?`${hash} · ${matches.length} RPT`:`RPT ${hash||'?'}`;
+  const snr=rxNumber(hop?.snr),quality=radioQuality('last_snr',{state:snr});
+  return {index,hash,final,name,snr,quality,bars:snr==null?0:snr>=8?4:snr>=0?3:snr>=-10?2:1,ambiguous:matches.length>1,candidates:matches.map(c=>c.name),direction:final?'Powrót do companiona':outbound==null?'Odcinek '+(index+1):index<outbound?'Tam':'Powrót'};
+ });
+ return rows.map((row,index)=>({...row,from:index===0?companion:rows[index-1].name}));
 }
