@@ -1,28 +1,35 @@
-# MeshCore Dashboard 1.7.1
+# MeshCore Dashboard 1.7.2
 
-Poprawki codziennej obsługi panelu, wiadomości i widoku sieci.
+## Trasy z listy RPT
 
-- Historia powiadomień zawiera awarie i informacje techniczne. Potwierdzenia wysyłki są przy wiadomości; wcześniejsze zwykłe potwierdzenia są pomijane w historii komunikatów.
-- Górna belka ma ciągły ruch punktów oraz impulsy TX/RX. Animacja zatrzymuje się w ukrytej karcie i respektuje ograniczenie ruchu w systemie.
-- Własna wiadomość pojawia się po przyjęciu przez companion; kopie RX aktualizują ten sam dymek. Końcowy raport zamyka nasłuch. Brak końcowego raportu jest odróżniony od zerowej liczby usłyszanych kopii.
-- Archiwum zachowuje ACK, flagi obserwacji i szerokość hashy trasy. Nie odtworzy informacji utraconych przez wcześniejszą wersję archiwum.
-- Kanały mają filtr „Tylko ulubione”, obejmujący listę i selektor.
-- Wiadomości prywatne i dodawanie odkrytych kontaktów mają filtry nazwy/klucza i rodzaju. Domyślnie pokazują osoby.
-- Wykresy pokazują przedziały tempa pakietów, przerywają linię przy niedostępności lub resecie licznika i odświeżają historię co minutę. Nie dopisują fikcyjnych zer po ostatnim odczycie.
-- Stany RPT mają objaśnienia. Brak bieżącego pomiaru nie oznacza awarii.
-- Odczyt sąsiadów pobiera stronicowaną listę i pokazuje graf z nazwami, SNR w dB, listę pomiarów i czas ostatniego usłyszenia. Może korzystać z Neighbor Entities w meshcore-ha. Link do mapy pojawia się przy dostępnych współrzędnych kontaktu. Graf jest schematem, nie mapą GPS.
-- Konsola RPT jest domyślnie ukryta i otwierana przyciskiem. Dymki i okna mają łagodniejsze animacje.
+W oknie badania trasy można wyszukać RPT po nazwie lub kluczu, dodać hop z listy stacji znanych i odkrytych, zmieniać kolejność i usuwać hopy. Wybór dodaje hash o wybranej szerokości. Docelowy RPT i trasa powrotna są dodawane automatycznie. Wstawienie zapisanej trasy zachowuje obsługiwaną szerokość hashy zamiast skracać je do jednego bajtu.
 
-## Aktualizacja
+## Wykres
 
-W Marketplace otwórz MeshCore Dashboard i zainstaluj 1.7.1. Uruchom Home Assistant ponownie (zmienił się również backend archiwum), a następnie przeładuj panel w przeglądarce.
+Nowy układ rezerwuje miejsce na legendę, opis i suwak wewnątrz karty. Linie łączą średnie tempo między odczytami, mają delikatne wypełnienie i pozostawiają rzeczywiste przerwy w danych. Nie jest to pomiar każdego pakietu ani interpolacja ruchu po ostatnim odczycie. Elementy wykresu mają obszar przycięcia.
 
-Pierwsza instalacja: **Ustawienia → Marketplace → Dodaj z linku** → `https://github.com/Jabol86/meshcore-dashboard`. Następnie dodaj integrację w Urządzeniach i usługach. Wymaga działającego meshcore-ha i przynajmniej jednego companiona.
+## Wybór parametrów
 
-## Paczki
+Przycisk „Wyświetlane parametry” pozwala wybrać z listy METRICS osobno górny pasek oraz dolną sekcję Przeglądu. Można ukryć wszystkie parametry grupy lub przywrócić domyślne. Wybór jest zapisywany w przeglądarce, osobno dla użytkownika HA i companiona. Dotyczy widoczności, nie zmiany ustawień radia.
 
-- `meshcore_dashboard.zip`: automatyczna instalacja Marketplace/HACS, pliki komponentu w głównym katalogu archiwum.
-- `meshcore-dashboard-1.7.1.zip`: instalacja ręczna z katalogiem `custom_components/meshcore_dashboard`.
-- `checksums.txt`: sumy SHA-256 obu paczek.
+## Advert i osoby w okolicy
 
-Testy obejmują kontrakty Python, model JS i scenariusze przeglądarkowe z atrapą HA na HD, Full HD i telefonach. Fizyczne radio i pełne uruchomienie w docelowym HA wymagają sprawdzenia po instalacji. Bliskość RPT nie gwarantuje usłyszenia retransmisji: panel wyświetla kopie faktycznie zgłoszone przez meshcore-ha. Bot pozostaje osobnym projektem.
+Opcje companiona zawierają „Ogłoś obecność · osoby”: jeden advert lokalny i 60 sekund nasłuchu, po którym lista kontaktów jest odświeżana. Advert pozwala innym odkryć Twój companion, ale nie wymusza ich odpowiedzi. Wynik nie potwierdza braku osób w okolicy. Osobny przycisk wyszukuje pobliskie węzły obsługujące discovery.
+
+## Sąsiedzi RPT: dwa kroki
+
+1. „Rozpocznij odkrywanie” wysyła do wybranego RPT `discover.neighbors`.
+2. Panel odlicza 60 s na zebranie odpowiedzi. Potwierdzenie „OK - Discover sent” z samego RPT jest rozróżniane od przyjęcia polecenia przez companion i rozpoczyna pełne okno 60 s.
+3. „Pobierz sąsiadów” odczytuje tabelę i aktualizuje graf. Podczas odliczania przycisk jest zablokowany dla tego RPT. Inne RPT zachowują własny stan.
+
+Brak potwierdzenia lub odpowiedź o nieobsługiwanym poleceniu są pokazywane wprost. Sam upływ 60 sekund nie dowodzi wykonania polecenia na zdalnym RPT. Bez pierwszego kroku można odczytać istniejącą tabelę sąsiadów.
+
+Zachowanie 60 s sprawdzono w [kodzie firmware RPT](https://github.com/meshcore-dev/MeshCore/blob/main/examples/simple_repeater/MyMesh.cpp). Polecenie jest opisane w [dokumentacji CLI](https://github.com/meshcore-dev/MeshCore/blob/main/docs/cli_commands.md). Funkcja wymaga zgodnego firmware i uprawnień RPT.
+
+## Instalacja i aktualizacja
+
+Zainstaluj 1.7.2 w Marketplace/HACS, uruchom HA ponownie i przeładuj przeglądarkę. Pierwsza instalacja: Ustawienia → Marketplace → Dodaj z linku → `https://github.com/Jabol86/meshcore-dashboard`, następnie dodaj integrację w Urządzeniach i usługach.
+
+Paczki: `meshcore_dashboard.zip` dla Marketplace/HACS, `meshcore-dashboard-1.7.2.zip` do instalacji ręcznej, `checksums.txt` z SHA-256. Wymaga działającego meshcore-ha. Bot pozostaje osobnym projektem.
+
+Walidacja: 15 testów Python (w tym 2 testy paczek), 28 testów modelu JS i 27 scenariuszy przeglądarkowych na atrapie HA. Nie wykonano testu fizycznego radia ani pełnego startu HA.

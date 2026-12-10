@@ -1,4 +1,4 @@
-export const VERSION='1.7.1';
+export const VERSION='1.7.2';
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],
  ['battery_percentage','Bateria','amber','mdi:battery'],['last_rssi','Ostatni RSSI','blue','mdi:signal'],
@@ -265,3 +265,14 @@ export function neighborData(response){
  const rows=r.neighbours.filter(n=>n&&/^[a-f\d]{6,64}$/i.test(n.pubkey||'')).map(n=>({id:n.pubkey.toLowerCase(),snr:rxNumber(n.snr),rssi:rxNumber(n.rssi),age:rxNumber(n.secs_ago)}));
  return {rows,total:Number.isFinite(Number(r.neighbours_count))?Number(r.neighbours_count):rows.length,at:Date.now()};
 }
+
+export function metricChoices(value,fallback){
+ const allowed=new Set(METRICS.map(([key])=>key));
+ return [...new Set((Array.isArray(value)?value:fallback).filter(key=>allowed.has(key)))];
+}
+export function appendTraceHop(target,input,id,width){
+ if(!hex(id))throw Error('Wybierz repeater z listy.');
+ const parts=String(input).trim().split(/[\s,;→>]+/).filter(Boolean);
+ const next=[...parts,id.slice(0,Number(width)*2)].join(',');tracePath(target,next,Number(width));return next;
+}
+export const discoveryRemaining=(scan,now=Date.now())=>scan?Math.max(0,Math.ceil((scan.until-now)/1000)):0;

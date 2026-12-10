@@ -1,5 +1,5 @@
 // Stały module_url dla panel_custom. Odśwież panel pobiera cały zestaw modułów i CSS.
-let version=new URL(import.meta.url).searchParams.get('v')||'1.7.1';
+let version=new URL(import.meta.url).searchParams.get('v')||'1.7.2';
 let refreshSequence=0;
 class MeshcoreLoader extends HTMLElement {
  #config;#hass;#app;#panel;#panelSignature;#narrow=false;#loading=false;#request=0;#status=document.createElement('p');

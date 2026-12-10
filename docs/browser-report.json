@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-10T12:57:37.608Z",
+  "date": "2026-12-10T13:24:44.030Z",
   "checks": [
     "standalone HACS loader registers four views and no bot",
     "companion manager lists configured devices and preserves selection",

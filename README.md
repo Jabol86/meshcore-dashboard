@@ -1,6 +1,6 @@
 # MeshCore Dashboard for Home Assistant
 
-**Home Assistant Marketplace / HACS integration · 1.7.1 · MIT**
+**Home Assistant Marketplace / HACS integration · 1.7.2 · MIT**
 
 A sidebar dashboard for MeshCore networks using one or more companions connected through **USB, Bluetooth (BLE), or Wi-Fi/TCP**. Radio connections are managed by [meshcore-ha](https://github.com/meshcore-dev/meshcore-ha); this integration adds the dashboard and a local message archive.
 
@@ -42,10 +42,10 @@ No `panel_custom`, Lovelace resource or archive automation YAML is required.
 
 ### Downloadable packages
 
-Get [release 1.7.1](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.1):
+Get [release 1.7.2](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.2):
 
 - `meshcore_dashboard.zip` is downloaded automatically by Marketplace/HACS. Component files are at the archive root.
-- [meshcore-dashboard-1.7.1.zip](https://github.com/Jabol86/meshcore-dashboard/releases/download/1.7.1/meshcore-dashboard-1.7.1.zip) is for manual installation. Copy its `custom_components/meshcore_dashboard` folder into `/config/custom_components/`, restart HA and add the integration.
+- [meshcore-dashboard-1.7.2.zip](https://github.com/Jabol86/meshcore-dashboard/releases/download/1.7.2/meshcore-dashboard-1.7.2.zip) is for manual installation. Copy its `custom_components/meshcore_dashboard` folder into `/config/custom_components/`, restart HA and add the integration.
 - `checksums.txt` contains SHA-256 checksums for both archives.
 
 ## Adding USB, BLE or Wi-Fi companions
@@ -53,6 +53,12 @@ Get [release 1.7.1](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1
 Open the companion selector in the dashboard and choose **＋ Dodaj / zarządzaj companionami**. **Dodaj / skonfiguruj companion** opens the MeshCore integration page, where you add another entry and choose its transport. Return to the dashboard and use **Ponów połączenie** to refresh the registry.
 
 **Wybierz urządzenia widoczne w panelu** opens MeshCore Dashboard settings. Its options select which existing MeshCore entries to show; connection addresses and pairing credentials stay in meshcore-ha. This avoids publishing or duplicating transport configuration.
+
+## Dashboard preferences and discovery
+
+Use **Wyświetlane parametry** to choose top and bottom companion metrics. Choices are stored in the browser per HA user and companion; they do not change radio configuration. Route tracing includes a searchable repeater picker and editable hop order.
+
+Repeater discovery has two steps: send **Rozpocznij odkrywanie**, wait for the 60-second collection window, then **Pobierz sąsiadów**. The UI distinguishes the companion accepting a command from a remote repeater confirming execution. Companion **Ogłoś obecność · osoby** sends one local advert and listens for adverts; people are not forced to respond.
 
 ## Archive
 

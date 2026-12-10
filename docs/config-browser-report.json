@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "top and bottom metric selections persist across reload and remain scoped to companion",
+    "empty metric groups can be hidden and defaults restored",
+    "discovered repeaters can be added, moved and removed from a multi-byte trace route",
+    "RPT discovery waits 60 seconds, handles the actual remote acknowledgement and isolates target state",
+    "unsupported repeater command reports an error instead of pretending discovery succeeded",
+    "people discovery sends a local advert and shows the listening period without promising responses",
+    "chart, readout and slider stay within the card on HD, full HD and phones"
+  ],
+  "scope": "Mock HA, no physical radio."
+}

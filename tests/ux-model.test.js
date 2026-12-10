@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {technicalNotice,filterContacts,neighborData,upsert,delivery,rates,chartPoints} from '../custom_components/meshcore_dashboard/frontend/model.js';
+import {technicalNotice,filterContacts,neighborData,upsert,delivery,rates,chartPoints,metricChoices,appendTraceHop,discoveryRemaining} from '../custom_components/meshcore_dashboard/frontend/model.js';
 
 test('ordinary sends are absent from technical history, failures remain',()=>{
  for(const s of ['Radio przyjęło wiadomość kanałową.','Dostarczono · ACK','Radio przyjęło wiadomość. Oczekiwanie na ACK…','RPT: zapytanie zakończone'])assert.equal(technicalNotice(s),false);
@@ -33,4 +33,22 @@ test('chart intervals preserve true gaps and resets through reduction',()=>{
  assert.equal(points[0].from,0);assert.notEqual(points[0].segment,points[1].segment);assert.notEqual(points[1].segment,points[2].segment);
  const reduced=chartPoints(points,0,10*60000,1);
  assert.equal(reduced.length,3);assert.equal(reduced[1].from,3*60000);
+});
+
+test('metric choices preserve an empty selection and reject stale keys',()=>{
+ assert.deepEqual(metricChoices([],['nb_sent']),[]);
+ assert.deepEqual(metricChoices(['last_snr','fake','last_snr','frequency'],[]),['last_snr','frequency']);
+ assert.deepEqual(metricChoices(null,['nb_sent']),['nb_sent']);
+});
+test('trace picker appends the chosen repeater at the selected hash width',()=>{
+ assert.equal(appendTraceHop('def456abc012','','abcdef123456',2),'abcd');
+ assert.equal(appendTraceHop('def456abc012','abcd','aabbccddeeff',2),'abcd,aabb');
+ assert.throws(()=>appendTraceHop('def456abc012','ab','aabbccddeeff',2));
+ assert.throws(()=>appendTraceHop('def456abc012','','bad',1));
+});
+test('neighbor discovery countdown uses the deadline, including after a hidden tab',()=>{
+ assert.equal(discoveryRemaining({until:61000},1000),60);
+ assert.equal(discoveryRemaining({until:61000},60001),1);
+ assert.equal(discoveryRemaining({until:61000},65000),0);
+ assert.equal(discoveryRemaining(null,0),0);
 });
