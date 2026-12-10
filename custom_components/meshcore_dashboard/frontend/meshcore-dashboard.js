@@ -1,7 +1,7 @@
 const assetVersion=new URL(import.meta.url).searchParams.get('version')||'1.2.0';
 const assetURL=name=>{const url=new URL(name,import.meta.url);url.searchParams.set('version',assetVersion);return url.href;};
 const [model,views]=await Promise.all([import(assetURL('./model.js')),import(assetURL('./views.js'))]);
-const {VERSION,METRICS,esc,time,metricEntity,entries,contacts,channels,upsert,matches,delivery,sendData,format,command,rates,path,tracePath,chartValue,chartPoints,radioQuality,recordTransmission,lastTransmission,radioTextPacket,matchDirectReception,directReception,channelReception,repeaterHops,hopLabel,technicalNotice,filterContacts,contactType,neighborData,metricChoices,appendTraceHop,discoveryRemaining}=model;
+const {VERSION,METRICS,esc,time,metricEntity,entries,contacts,channels,upsert,matches,delivery,sendData,format,command,rates,path,tracePath,chartValue,chartPoints,radioQuality,recordTransmission,lastTransmission,radioTextPacket,matchDirectReception,directReception,channelReception,repeaterHops,hopLabel,technicalNotice,filterContacts,contactType,neighborData,metricChoices,appendTraceHop,discoveryRemaining,suggestRepeaters,traceToken,replaceTraceName,coordinates}=model;
 const {shell,icon,titles}=views;
 const receptionNumber=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:2});
 
@@ -58,7 +58,7 @@ export class MeshcoreDashboard extends HTMLElement {
  scheduleStateUpdate(){if(!this.config||!this.isConnected||!this.stateChanged()||this.stateFrame)return;this.stateFrame=requestAnimationFrame(()=>{this.stateFrame=0;if(this.isConnected)this.update();});}
  scheduleMessages(){if(this.messageFrame)return;this.messageFrame=requestAnimationFrame(()=>{this.messageFrame=0;if(this.isConnected){this.renderMessages();this.updateConsole();}});}
  connectedCallback(){this.flushArchive=()=>this.persistArchive();window.addEventListener('pagehide',this.flushArchive);this.motionQuery=matchMedia('(prefers-reduced-motion: reduce)');this.resumeMesh=()=>this.startMeshAnimation();document.addEventListener('visibilitychange',this.resumeMesh);this.motionQuery.addEventListener('change',this.resumeMesh);this.measureViewport=()=>{if(!this.isConnected)return;const top=Math.max(0,this.getBoundingClientRect().top);this.style.setProperty('--meshcore-height',`${Math.max(260,(window.visualViewport?.height||innerHeight)-top)}px`);};window.addEventListener('resize',this.measureViewport);window.visualViewport?.addEventListener('resize',this.measureViewport);requestAnimationFrame(this.measureViewport);if(this._hass&&this.config)this.start();}
- disconnectedCallback(){window.removeEventListener('pagehide',this.flushArchive);document.removeEventListener('visibilitychange',this.resumeMesh);this.motionQuery?.removeEventListener('change',this.resumeMesh);window.removeEventListener('resize',this.measureViewport);window.visualViewport?.removeEventListener('resize',this.measureViewport);this.saveDraft();this.visualObserver?.disconnect();cancelAnimationFrame(this.meshFrame);this.meshFrame=0;this.stop();}
+ disconnectedCallback(){window.removeEventListener('pagehide',this.flushArchive);document.removeEventListener('visibilitychange',this.resumeMesh);this.motionQuery?.removeEventListener('change',this.resumeMesh);window.removeEventListener('resize',this.measureViewport);window.visualViewport?.removeEventListener('resize',this.measureViewport);this.saveDraft();this.networkMap?.destroy();this.mapRequest=(this.mapRequest||0)+1;this.visualObserver?.disconnect();cancelAnimationFrame(this.meshFrame);this.meshFrame=0;this.stop();}
  getCardSize(){return 12;}
  setLoading(loading,message=''){this.panelReloading=loading;if(message)this.notice=message;if(!loading){this.all('button,select').forEach(button=>button.disabled=false);this.update();}else this.updateNotice();}
  exportState(){this.saveDraft();return {heardPeers:this.heardPeers,peerIndex:this.peerIndex,view:this.config.view,neighborScans:this.neighborScans,peopleScan:this.peopleScan,neighbors:this.neighbors,channelOnlyFavorites:this.channelOnlyFavorites,contactListType:this.contactListType,chartHours:this.chartHours,onlyFavorites:this.onlyFavorites,traces:this.traces,rptPane:this.rptPane,targets:{...this.targets},entry:this.entry,target:this.target,rpt:this.rpt,drafts:new Map(this.drafts),messages:[...this.messages],transmissions:new Map(this.transmissions),logs:new Map(this.logs),replies:new Map(this.replies),results:new Map(this.results)};}
@@ -213,27 +213,24 @@ export class MeshcoreDashboard extends HTMLElement {
   const ctx=canvas.getContext('2d');if(!ctx)return;
   ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,width,height);
   const light=this.hasAttribute('light'),ink=light?'25,99,150':'115,189,239';
-  const ys=[.50,.22,.46,.74,.34,.58,.26,.56,.78,.39,.64,.27,.54,.39,.72,.48];
-  const count=Math.max(7,Math.min(16,Math.floor(width/70)));
-  const nodes=ys.slice(0,count).map((y,i)=>[width*(.03+.94*i/(count-1)),height*y+Math.sin((this.meshTime||0)/2200+i*1.6)*8]);
-  const links=[];
-  for(let i=0;i<nodes.length-1;i++){
-   links.push([nodes[i],nodes[i+1]]);
-   if(i%3===0&&nodes[i+2])links.push([nodes[i],nodes[i+2]]);
+  const now=this.meshTime||0,cols=Math.max(6,Math.min(25,Math.ceil(width/68))),rows=4,nodes=[],links=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)nodes.push([width*(c+(r%2)*.5)/(cols-.5),height*(.13+r*.23)]);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=r*cols+c;if(c+1<cols)links.push([i,i+1]);if(r+1<rows){links.push([i,i+cols]);const d=r%2?1:-1;if(c+d>=0&&c+d<cols)links.push([i,i+cols+d]);}}
+  ctx.beginPath();for(const [a,b] of links){ctx.moveTo(...nodes[a]);ctx.lineTo(...nodes[b]);}ctx.strokeStyle=`rgba(${ink},${light ? .16 : .20})`;ctx.lineWidth=.8;ctx.stroke();
+  for(const [i,[x,y]] of nodes.entries()){ctx.beginPath();ctx.arc(x,y,i%7===0?2.3:1.6,0,Math.PI*2);ctx.fillStyle=`rgba(${ink},${i%7===0 ? .65 : .35})`;ctx.fill();}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const adjacency=Array.from({length:nodes.length},()=>[]);for(const [a,b] of links){adjacency[a].push(b);adjacency[b].push(a);}
+  const count=Math.max(6,Math.floor(cols*.6));
+  for(let i=0;i<count;i++){
+   const phase=now/1400+i*.73,step=Math.floor(phase),t=phase-step,seed=i*17+Math.floor(step/4)*11;
+   let from=(seed%nodes.length+nodes.length)%nodes.length,previous=-1;
+   for(let n=0;n<step%4;n++){const choices=adjacency[from].filter(x=>x!==previous);const next=choices[(i+n)%choices.length];previous=from;from=next;}
+   const choices=adjacency[from].filter(x=>x!==previous),to=choices[(i+step%4)%choices.length],a=nodes[from],b=nodes[to];
+   const color=i%3===0?(light?'44,114,58':'177,228,162'):ink,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+   ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(x,y);ctx.strokeStyle=`rgba(${color},.4)`;ctx.lineWidth=1.5;ctx.stroke();const glow=ctx.createRadialGradient(x,y,0,x,y,8);glow.addColorStop(0,`rgba(${color},.55)`);glow.addColorStop(1,`rgba(${color},0)`);ctx.fillStyle=glow;ctx.fillRect(x-8,y-8,16,16);ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fillStyle=`rgba(${color},.95)`;ctx.fill();
   }
-  ctx.beginPath();
-  for(const [a,b] of links){ctx.moveTo(...a);ctx.lineTo(...b);}
-  ctx.strokeStyle=`rgba(${ink},.22)`;ctx.stroke();
-  for(const [i,[x,y]] of nodes.entries()){
-   ctx.beginPath();ctx.arc(x,y,i%3===0?2.3:1.55,0,Math.PI*2);ctx.fillStyle=`rgba(${ink},.42)`;ctx.fill();
-  }
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){for(let i=0;i<3;i++){const [a,b]=links[(i*3)%links.length],t=(((this.meshTime||0)/6000+i/3)%1);ctx.beginPath();ctx.arc(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,2.5,0,Math.PI*2);ctx.fillStyle=`rgba(${ink},.8)`;ctx.fill();}}
-  if(!pulse)return;
-  const [a,b]=links[pulse.route%links.length],t=pulse.direction==='tx'?pulse.progress:1-pulse.progress;
-  const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,alpha=Math.sin(Math.PI*pulse.progress);
-  const color=pulse.direction==='tx'?(light?'44,114,58':'177,228,162'):ink;
-  ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=`rgba(${color},${.55*alpha})`;ctx.stroke();
-  ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle=`rgba(${color},${alpha})`;ctx.fill();
+  if(pulse){const center=Math.floor(rows/2)*cols+Math.floor(cols/2),a=nodes[center],color=pulse.direction==='tx'?'177,228,162':ink;for(const to of adjacency[center]){const b=nodes[to],t=pulse.direction==='tx'?pulse.progress:1-pulse.progress;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);ctx.strokeStyle=`rgba(${color},${1-pulse.progress})`;ctx.lineWidth=2.5;ctx.stroke();}}
+
  }
  async send(){
   if(this.sending||this.panelReloading||!this.eventsReady)return;const input=this.$('#draft');
@@ -285,7 +282,7 @@ export class MeshcoreDashboard extends HTMLElement {
  }
  render(){
   if(!this.config)return;clearInterval(this.peerTimer);
-  this.visualObserver?.disconnect();
+  this.visualObserver?.disconnect();this.networkMap?.destroy();this.networkMap=null;this.mapRequest=(this.mapRequest||0)+1;
   cancelAnimationFrame(this.meshFrame);this.meshFrame=0;
   this.shadowRoot.innerHTML=shell(this);
   const banner=this.$('.mesh-background'),chart=this.$('#chart');
@@ -304,10 +301,46 @@ export class MeshcoreDashboard extends HTMLElement {
   this.all('[data-rpt-pane]').forEach(button=>button.onclick=()=>{this.rptPane=button.dataset.rptPane;this.$('.rpt-layout').dataset.pane=this.rptPane;this.all('[data-rpt-pane]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));});
   if(this.$('#ha-menu'))this.$('#ha-menu').onclick=()=>this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));
   if(this.$('#search'))this.$('#search').oninput=()=>this.renderTargets();if(this.$('#contact-list-type'))this.$('#contact-list-type').value=this.contactListType||'1';
-  this.all('[data-companion]').forEach(button=>button.onclick=()=>this.sendCompanionAdvert(button.dataset.companion==='flood'));this.bindMetricChoices();this.resumeDiscoveryTimer();this.bindNotifications();this.bindCompanionOptions();this.bindChatTools();this.bindDismiss();
+  this.all('[data-companion]').forEach(button=>button.onclick=()=>this.sendCompanionAdvert(button.dataset.companion==='flood'));this.bindMetricChoices();this.bindNetworkMap();this.resumeDiscoveryTimer();this.bindNotifications();this.bindCompanionOptions();this.bindChatTools();this.bindDismiss();
   this.all('[data-chart-hours]').forEach(button=>button.onclick=()=>{this.chartHours=Number(button.dataset.chartHours);this.renderChart();});
   if(this.$('#draft')){const input=this.$('#draft');input.value=this.drafts.get(this.draftKey())||'';input.oninput=()=>{this.saveDraft();this.updateBytes();};this.$('#compose').onsubmit=e=>{e.preventDefault();this.send();};this.$('#history-refresh').onclick=async()=>{await this.refreshRegistry();this.loadHistory();};}
   if(this.config.view==='rpt')this.bindRPT();if(this.$('#chart-refresh'))this.$('#chart-refresh').onclick=()=>this.loadChart();this.update();this.renderMessages();this.renderChart();
+ }
+ stationArtwork(x=0,y=0,size=72){return `<svg class="station-artwork" x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 96 96" aria-label="Stacja przekaźnikowa MeshCore"><path d="M48 4 L86 26 V70 L48 92 L10 70 V26Z" fill="#182e3d" stroke="#69bcf4" stroke-opacity=".6"/><path d="M22 72 L48 60 L74 72 L48 84Z" fill="#284655"/><path d="M35 72 L48 29 L61 72 M40 56 H56 M37 66 L55 49 M41 46 L58 63" fill="none" stroke="#b3d4df" stroke-width="3" stroke-linejoin="round"/><circle cx="48" cy="25" r="5" fill="#b9e8a4"/><path d="M34 16 Q23 25 34 35 M62 16 Q73 25 62 35 M26 9 Q8 25 26 43 M70 9 Q88 25 70 43" fill="none" stroke="#65bfff" stroke-width="3" stroke-linecap="round"/><path d="M41 78 H55" stroke="#b9e8a4" stroke-width="3" stroke-linecap="round"/></svg>`;}
+ renderMetricOrder(){for(const zone of ['top','bottom']){const list=this.metricDraft?.[zone]||[];this.html('#metric-order-'+zone,list.map((key,i)=>`<div class="metric-order-row"><span>${i+1}. ${esc(METRICS.find(d=>d[0]===key)?.[1]||key)}</span><button type="button" data-order-zone="${zone}" data-order-key="${key}" data-order-move="-1" aria-label="Przesuń ${esc(key)} w górę (${zone})" ${i===0?'disabled':''}>↑</button><button type="button" data-order-zone="${zone}" data-order-key="${key}" data-order-move="1" aria-label="Przesuń ${esc(key)} w dół (${zone})" ${i===list.length-1?'disabled':''}>↓</button></div>`).join('')||'<p class="caption">Brak wybranych parametrów.</p>');}}
+ bindTraceSuggestions(){
+  this.traceSuggestOpen=null;
+  for(const kind of ['path','search']){const input=this.$(kind==='path'?'#trace-path':'#trace-rpt-search'),box=this.$(kind==='path'?'#trace-path-suggestions':'#trace-search-suggestions');
+   box.onpointerdown=e=>e.preventDefault();box.onclick=e=>{const b=e.target.closest('[data-suggest-id]');if(b)this.selectTraceSuggestion(kind,b.dataset.suggestId);};
+   input.onkeydown=e=>{if(this.traceSuggestOpen!==kind)return;const buttons=[...box.querySelectorAll('button')];if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.closeTraceSuggestions();}else if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();this.traceSuggestIndex=Math.max(0,Math.min(buttons.length-1,(this.traceSuggestIndex??-1)+(e.key==='ArrowDown'?1:-1)));buttons.forEach((b,i)=>b.setAttribute('aria-selected',String(i===this.traceSuggestIndex)));const selected=buttons[this.traceSuggestIndex];if(selected){input.setAttribute('aria-activedescendant',selected.id);selected.scrollIntoView({block:'nearest'});}}else if(e.key==='Enter'){e.preventDefault();if(buttons.length)this.selectTraceSuggestion(kind,buttons[Math.max(0,this.traceSuggestIndex??0)].dataset.suggestId);}};
+   input.onfocus=()=>{if(this.skipSuggestFocus)return;if(input.value.trim())this.showTraceSuggestions(kind);};input.onblur=()=>setTimeout(()=>{if(this.traceSuggestOpen===kind&&this.shadowRoot.activeElement!==input)this.closeTraceSuggestions();},0);
+  }
+  this.$('#trace-form').addEventListener('pointerdown',e=>{if(!e.target.closest('.trace-autocomplete'))this.closeTraceSuggestions();});
+ }
+ closeTraceSuggestions(){this.traceSuggestOpen=null;for(const [input,box] of [['#trace-path','#trace-path-suggestions'],['#trace-rpt-search','#trace-search-suggestions']]){this.$(box)?.setAttribute('hidden','');this.$(input)?.setAttribute('aria-expanded','false');this.$(input)?.removeAttribute('aria-activedescendant');}}
+ showTraceSuggestions(kind){
+  if(this.busy)return;const input=this.$(kind==='path'?'#trace-path':'#trace-rpt-search'),query=kind==='path'?traceToken(input.value,input.selectionStart??input.value.length).query:input.value;
+  this.closeTraceSuggestions();if(!query.trim())return;const list=suggestRepeaters(this.repeaters(),query,this.rpt),box=this.$(kind==='path'?'#trace-path-suggestions':'#trace-search-suggestions');
+  this.traceSuggestOpen=kind;this.traceSuggestIndex=-1;this.html(box,list.map((c,i)=>`<button id="trace-${kind}-suggestion-${i}" type="button" role="option" aria-selected="false" data-suggest-id="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc(c.id)} · ${c.added?'na radiu':'odkryty'} · dodaj hop</small></button>`).join('')||'<p class="caption">Brak pasujących RPT.</p>');box.hidden=false;input.setAttribute('aria-expanded','true');
+ }
+ selectTraceSuggestion(kind,id){
+  try{const input=this.$('#trace-path'),width=Number(this.$('#trace-width').value);input.value=kind==='path'?replaceTraceName(this.rpt,input.value,id,width,input.selectionStart??input.value.length):appendTraceHop(this.rpt,input.value,id,width);this.$('#trace-mode').value='manual';this.closeTraceSuggestions();if(kind==='search'){this.$('#trace-rpt-search').value='';this.$('#trace-rpt-picker').value=id;}this.updateTracePreview();this.skipSuggestFocus=true;input.focus();this.skipSuggestFocus=false;input.setSelectionRange(input.value.length,input.value.length);this.text('#trace-picker-status','Dodano RPT jako hop. Oddziel kolejne hopy przecinkiem.');}catch(e){this.text('#trace-picker-status',e.message);}
+ }
+ bindNetworkMap(){
+  const dialog=this.$('#network-map-dialog');this.$('#network-map-close').onclick=()=>dialog.close();dialog.onclose=()=>{this.mapRequest=(this.mapRequest||0)+1;this.networkMap?.destroy();this.networkMap=null;};
+ }
+ networkMapData(){
+  const target=this.selected(),{rows,snapshot}=this.neighborRows(),related=new Map(),missingNames=[];
+  if(target)related.set(target.id,target);
+  for(const row of rows){if(row.contact?.type===2)related.set(row.contact.id,row.contact);else if(!row.contact)missingNames.push(row.name);}
+  const nodes=[...related.values()].map(c=>{const point=coordinates(c);if(!point){missingNames.push(c.name);return null;}return {id:c.id,name:c.name,...point};}).filter(Boolean),edges=[];
+  const originPoint=coordinates(target),origin=originPoint?{...originPoint,id:target.id,name:target.name}:null;
+  for(const row of rows){const neighbor=row.contact;if(!origin||neighbor?.type!==2||!coordinates(neighbor))continue;edges.push({from:neighbor.id,to:target.id,snr:row.snr,rssi:row.rssi,at:row.age==null?(snapshot?.at??null):Date.now()-row.age*1000});}
+  return {nodes,edges,missing:missingNames.length,missingNames,origin,targetName:target?.name||'RPT',targetId:target?.id||''};
+ }
+ async openNetworkMap(){
+  const dialog=this.$('#network-map-dialog');if(!dialog.open)dialog.showModal();const request=this.mapRequest=(this.mapRequest||0)+1,data=this.networkMapData();this.networkMap?.destroy();this.networkMap=null;this.text('#network-map-title','Sąsiedzi RPT · '+data.targetName);this.text('#network-map-origin',data.origin?'Punkt odniesienia: GPS RPT '+data.targetName:'Wybrany RPT '+data.targetName+' nie podał współrzędnych GPS. Pokazujemy tylko sąsiadów ze znaną pozycją; nie zastępujemy pozycji RPT lokalizacją companiona ani domu.');this.text('#network-map-missing-count',`${data.missing} stacji bez współrzędnych`);this.text('#network-map-missing-names',data.missingNames.join(', ')||'Wszystkie stacje mają współrzędne.');
+  try{const {NetworkMap}=await import(assetURL('./network-map.js'));if(request!==this.mapRequest||!dialog.open||!this.isConnected)return;this.networkMap=new NetworkMap(this.$('#network-map-body'),data);}catch(e){if(request===this.mapRequest)this.text('#network-map-body','Nie udało się otworzyć mapy: '+e.message);}
  }
  metricPreferenceKey(){return `meshcore:metric-choices:v1:${this._hass?.user?.id||'local'}/${this.entry}`;}
  metricSelection(zone){
@@ -317,10 +350,10 @@ export class MeshcoreDashboard extends HTMLElement {
  }
  bindMetricChoices(){
   const dialog=this.$('#metrics-dialog');this.$('#metrics-close').onclick=()=>dialog.close();
-  const fill=()=>{for(const zone of ['top','bottom']){const values=this.metricSelection(zone);this.all(`[data-zone="${zone}"]`).forEach(c=>c.checked=values.includes(c.value));}};
+  const fill=()=>{this.metricDraft={top:this.metricSelection('top'),bottom:this.metricSelection('bottom')};for(const zone of ['top','bottom']){const values=this.metricSelection(zone);this.all(`[data-zone="${zone}"]`).forEach(c=>c.checked=values.includes(c.value));}this.renderMetricOrder();};this.all('[data-zone]').forEach(box=>box.onchange=()=>{const zone=box.dataset.zone;this.metricDraft[zone]=box.checked?[...this.metricDraft[zone].filter(k=>k!==box.value),box.value]:this.metricDraft[zone].filter(k=>k!==box.value);this.renderMetricOrder();});this.$('#metrics-form').onclick=e=>{const b=e.target.closest('[data-order-key]');if(!b)return;const list=this.metricDraft[b.dataset.orderZone],i=list.indexOf(b.dataset.orderKey),next=i+Number(b.dataset.orderMove);if(i>=0&&next>=0&&next<list.length){[list[i],list[next]]=[list[next],list[i]];this.renderMetricOrder();}};
   const open=this.$('#edit-metrics');if(open){open.disabled=!this.entry;open.onclick=()=>{this.metricEditingKey=this.metricPreferenceKey();fill();this.text('#metrics-save-status','');dialog.showModal();};}
   this.$('#metrics-defaults').onclick=()=>{const key=this.metricPreferenceKey();this.metricPreferences?.delete(key);try{localStorage.removeItem(key);}catch{}fill();this.update();this.text('#metrics-save-status','Przywrócono widok domyślny.');};
-  this.$('#metrics-form').onsubmit=e=>{e.preventDefault();if(this.metricEditingKey!==this.metricPreferenceKey())return;const value={};for(const zone of ['top','bottom'])value[zone]=[...this.all(`[data-zone="${zone}"]:checked`)].map(c=>c.value);this.metricPreferences.set(this.metricPreferenceKey(),value);try{localStorage.setItem(this.metricPreferenceKey(),JSON.stringify(value));this.text('#metrics-save-status','Zapisano widok.');}catch{this.text('#metrics-save-status','Widok zmieniony, ale przeglądarka nie pozwala zapisać ustawień.');}this.update();dialog.close();};
+  this.$('#metrics-form').onsubmit=e=>{e.preventDefault();if(this.metricEditingKey!==this.metricPreferenceKey())return;const value={};for(const zone of ['top','bottom'])value[zone]=[...this.metricDraft[zone]];this.metricPreferences.set(this.metricPreferenceKey(),value);try{localStorage.setItem(this.metricPreferenceKey(),JSON.stringify(value));this.text('#metrics-save-status','Zapisano widok.');}catch{this.text('#metrics-save-status','Widok zmieniony, ale przeglądarka nie pozwala zapisać ustawień.');}this.update();dialog.close();};
  }
  renderTracePicker(){
   const picker=this.$('#trace-rpt-picker');if(!picker)return;const query=this.$('#trace-rpt-search').value.toLowerCase(),selected=picker.value;
@@ -561,23 +594,26 @@ export class MeshcoreDashboard extends HTMLElement {
   };
   paint(selected??Math.max(...points.map(p=>p.t)));
  }
- renderNeighbors(){
-  const container=this.$('#neighbors-graph');if(!container)return;
-  const key=this.remoteKey(),snapshot=this.neighbors?.get(key),sensorRows=[];
+ neighborRows(key=this.remoteKey()){
+  const target=key.slice(key.indexOf("/")+1),snapshot=this.neighbors?.get(key),sensorRows=[];
   for(const row of this.rows){
    if(row.config_entry_id!==this.entry)continue;
    const match=String(row.unique_id||'').match(/_repeater_([a-f\d]+)_neighbor_([a-f\d]+)_snr$/i);
-   if(!match||!this.rpt||!match[1].toLowerCase().startsWith(this.rpt))continue;
+   if(!match||!target||!match[1].toLowerCase().startsWith(target))continue;
    const state=this._hass.states[row.entity_id],a=state?.attributes||{},snr=Number(state?.state);
    const at=typeof a.last_updated==='number'?a.last_updated*1000:Date.parse(a.last_updated);
    sensorRows.push({id:String(a.pubkey_prefix||match[2]).toLowerCase(),name:a.resolved_name,snr:state?.state!=null&&String(state.state).trim()!==''&&Number.isFinite(snr)?snr:null,rssi:null,age:Number.isFinite(at)?Math.max(0,(Date.now()-at)/1000):null});
   }
   const source=snapshot?.rows||sensorRows;
-  if(!snapshot&&!source.length){this.html(container,'<p class="muted">Kliknij „Odczytaj sąsiadów”. Możesz też włączyć Neighbor Entities w ustawieniach śledzonego RPT w MeshCore. Graf pokazuje odebrane dane, nie domyślną trasę.</p>');return;}
+  
   const rows=source.map(n=>{const contacts=this.contacts.filter(c=>c.id.startsWith(n.id)||n.id.startsWith(c.id));const c=contacts.length===1?contacts[0]:null;return {...n,name:c?.name||n.name||n.id,contact:c,age:n.age==null?null:n.age+(snapshot?Math.max(0,(Date.now()-snapshot.at)/1000):0)};}).sort((a,b)=>(b.snr??-999)-(a.snr??-999));
-  const shown=rows.slice(0,5),mid=120;
-  const graph=shown.length?`<svg class="neighbor-topology" viewBox="0 0 540 240" role="img" aria-label="Graf sąsiadów: sygnał odebrany przez wybrany repeater"><defs><marker id="neighbor-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7" fill="currentColor"/></marker></defs>${shown.map((n,i)=>{const y=shown.length===1?mid:25+i*190/(shown.length-1),tone=radioQuality('last_snr',{state:n.snr})?.tone||'muted';return `<g class="${tone}"><path d="M330 ${y} Q240 ${y} 111 ${mid}" marker-end="url(#neighbor-arrow)"/><circle cx="340" cy="${y}" r="7"/><text x="355" y="${y-3}">${esc(n.name.slice(0,22))}</text><text x="355" y="${y+13}" class="neighbor-reading">${n.snr==null?'SNR —':esc(chartValue(n.snr))+' dB'}</text></g>`;}).join('')}<circle class="neighbor-center" cx="88" cy="${mid}" r="22"/><text x="88" y="162" text-anchor="middle">${esc((this.selected()?.name||'RPT').slice(0,23))}</text></svg>`:'';
-  this.html(container,`${graph}<p class="caption">${rows.length}${snapshot?.total>rows.length?' / '+esc(snapshot.total):''} sąsiadów · ${snapshot?'odczyt '+esc(time(snapshot.at/1000)):'sensory HA'}${rows.length>5?' · graf: 5 najsilniejszych':''}<br>Strzałka: sąsiad → RPT · układ schematyczny, bez lokalizacji GPS</p><div class="neighbor-list">${rows.map(n=>{const q=radioQuality('last_snr',{state:n.snr}),bars=n.snr==null?0:n.snr>=8?4:n.snr>=0?3:n.snr>=-10?2:1,lat=Number(n.contact?.adv_lat??n.contact?.latitude),lon=Number(n.contact?.adv_lon??n.contact?.longitude),map=Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180&&(lat!==0||lon!==0);return `<article><div><b>${esc(n.name)}</b><small>${esc(n.id)}${n.age==null?'':' · usłyszany '+Math.floor(n.age/60)+' min temu'}</small>${map?`<a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=13/${lat}/${lon}" target="_blank" rel="noopener noreferrer">Lokalizacja na mapie ↗</a>`:''}</div><span class="neighbor-signal ${q?.tone||'muted'}" title="${esc(q?.label||'Brak pomiaru SNR')}"><span class="mini-bars" aria-hidden="true">${[1,2,3,4].map(i=>`<i class="${i<=bars?'lit':''}"></i>`).join('')}</span>${n.snr==null?'—':esc(chartValue(n.snr))+' dB'}${n.rssi==null?'':`<small>RSSI ${esc(chartValue(n.rssi))} dBm</small>`}</span></article>`;}).join('')||'<p class="muted">RPT zwrócił pustą listę sąsiadów.</p>'}</div><p class="caption">SNR w dB: wyżej zwykle lepiej. To ostatni pomiar odbioru przez RPT, nie moc nadajnika ani zysk anteny w dBi.</p>`);
+  return {rows,snapshot};
+ }
+ renderNeighbors(){
+  const container=this.$('#neighbors-graph');if(!container)return;const {rows,snapshot}=this.neighborRows();
+  const shown=rows,gh=Math.max(240,shown.length*48),mid=gh/2;
+  const graph=shown.length?`<div class="neighbor-graph-scroll"><svg class="neighbor-topology" viewBox="0 0 540 ${gh}" role="img" aria-label="Sąsiedzi i jakość sygnału odebranego przez wybrany repeater"><defs><marker id="neighbor-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7" fill="currentColor"/></marker></defs>${shown.map((n,i)=>{const y=shown.length===1?mid:25+i*(gh-50)/(shown.length-1),tone=radioQuality('last_snr',{state:n.snr})?.tone||'muted';return `<g class="${tone}"><title>${esc(n.name)} · SNR ${esc(chartValue(n.snr))} dB${n.age==null?'':' · usłyszany '+Math.floor(n.age/60)+' min temu'}</title><path d="M330 ${y} Q240 ${y} 111 ${mid}" marker-end="url(#neighbor-arrow)"/><circle cx="340" cy="${y}" r="7"/><text x="355" y="${y-3}">${esc(n.name.slice(0,22))}</text><text x="355" y="${y+13}" class="neighbor-reading">${n.snr==null?'SNR —':esc(chartValue(n.snr))+' dB'}${n.age==null?'':' · '+Math.floor(n.age/60)+' min'}</text></g>`;}).join('')}${this.stationArtwork(53,mid-38,70)}<text x="88" y="${mid+55}" text-anchor="middle">${esc((this.selected()?.name||'RPT').slice(0,23))}</text></svg></div>`:'<p class="muted">Pobierz sąsiadów, aby zobaczyć graf. Pusta tabela nie oznacza braku stacji w okolicy.</p>';
+  this.html(container,`${graph}<p class="caption">${rows.length}${snapshot?.total>rows.length?' / '+esc(snapshot.total):''} sąsiadów · ${snapshot?'odczyt '+esc(time(snapshot.at/1000)):'sensory HA'}<br>Strzałka: sąsiad → RPT · schemat bez GPS. Wyższy SNR zwykle oznacza większy zapas odbioru.</p>`);
  }
  remoteOnline(c){
   if(!c.added)return {label:'Odkryty · brak monitoringu',tone:'muted'};const s=this.state('online',c.id),r=this.results.get(this.remoteKey(c.id));
@@ -596,12 +632,13 @@ export class MeshcoreDashboard extends HTMLElement {
   this.updateNeighborDiscovery();this.text('#console-target',c?`${c.name} · ${c.id}`:'Wybierz RPT');this.renderTraceResult();
  }
  bindRPT(){
+  this.$('#open-network-map').onclick=()=>this.openNetworkMap();
   this.all('[data-action]').forEach(b=>b.onclick=()=>b.dataset.action==='trace'?this.openTrace():this.runRPT(b.dataset.action));
   this.$('#rpt-favorite').onclick=()=>this.toggleFavorite();this.$('#favorites-only').onclick=()=>{this.onlyFavorites=!this.onlyFavorites;const favorites=this.favoriteSet().values;if(this.onlyFavorites&&!favorites.has(this.rpt))this.rpt=this.repeaters().find(c=>favorites.has(c.id))?.id||'';this.renderTargets();this.updateRPT();this.loadChart();this.updateNotice();};
   const consoleDialog=this.$('#console-dialog');this.$('#open-console').onclick=()=>{this.$('#console-modal-body').append(this.$('.console'));consoleDialog.showModal();this.$('#command').focus();};this.$('#close-console').onclick=()=>consoleDialog.close();consoleDialog.onclose=()=>{this.$('#console-home')?.append(this.$('.console'));};
   this.$('#clear-console').onclick=()=>{this.logs.delete(this.remoteKey());this.replies.delete(this.remoteKey());this.updateConsole();};this.all('[data-cli]').forEach(button=>button.onclick=()=>{this.$('#command').value=button.dataset.cli;this.$('#command').focus();});
   this.$('#command').onkeydown=event=>{if(!['ArrowUp','ArrowDown'].includes(event.key))return;const history=(this.logs.get(this.remoteKey())||[]).filter(x=>x.label.startsWith('Polecenie: ')).map(x=>x.label.slice(11));if(!history.length)return;event.preventDefault();this.consoleHistoryIndex=Math.min(history.length,Math.max(0,(this.consoleHistoryIndex??history.length)+(event.key==='ArrowUp'?-1:1)));this.$('#command').value=history[this.consoleHistoryIndex]||'';};
-  this.$('#trace-rpt-search').oninput=()=>this.renderTracePicker();this.$('#trace-add-hop').onclick=()=>{try{this.$('#trace-path').value=appendTraceHop(this.rpt,this.$('#trace-path').value,this.$('#trace-rpt-picker').value,Number(this.$('#trace-width').value));this.$('#trace-mode').value='manual';this.text('#trace-picker-status','Dodano hop. Kolejność zmienisz strzałkami.');this.updateTracePreview();}catch(e){this.text('#trace-picker-status',e.message);}};this.$('#trace-hop-list').onclick=e=>{const b=e.target.closest('[data-hop-index]');if(!b||this.busy)return;const list=this.$('#trace-path').value.trim().split(/[\s,;→>]+/).filter(Boolean),i=Number(b.dataset.hopIndex),move=Number(b.dataset.move);if(move){const next=i+move;if(next>=0&&next<list.length)[list[i],list[next]]=[list[next],list[i]];}else list.splice(i,1);this.$('#trace-path').value=list.join(',');this.updateTracePreview();};this.$('#trace-close').onclick=()=>this.$('#trace-dialog').close();this.$('#trace-form').onsubmit=e=>{e.preventDefault();this.runRPT('trace');};for(const id of ['#trace-mode','#trace-width','#trace-path'])this.$(id).oninput=()=>this.updateTracePreview();
+  this.bindTraceSuggestions();this.$('#trace-rpt-search').oninput=()=>{this.renderTracePicker();this.showTraceSuggestions('search');};this.$('#trace-add-hop').onclick=()=>{try{this.$('#trace-path').value=appendTraceHop(this.rpt,this.$('#trace-path').value,this.$('#trace-rpt-picker').value,Number(this.$('#trace-width').value));this.$('#trace-mode').value='manual';this.text('#trace-picker-status','Dodano hop. Kolejność zmienisz strzałkami.');this.updateTracePreview();}catch(e){this.text('#trace-picker-status',e.message);}};this.$('#trace-hop-list').onclick=e=>{const b=e.target.closest('[data-hop-index]');if(!b||this.busy)return;const list=this.$('#trace-path').value.trim().split(/[\s,;→>]+/).filter(Boolean),i=Number(b.dataset.hopIndex),move=Number(b.dataset.move);if(move){const next=i+move;if(next>=0&&next<list.length)[list[i],list[next]]=[list[next],list[i]];}else list.splice(i,1);this.$('#trace-path').value=list.join(',');this.updateTracePreview();};this.$('#trace-close').onclick=()=>this.$('#trace-dialog').close();this.$('#trace-form').onsubmit=e=>{e.preventDefault();this.runRPT('trace');};for(const id of ['#trace-mode','#trace-width','#trace-path'])this.$(id).oninput=()=>{this.updateTracePreview();if(id==='#trace-path')this.showTraceSuggestions('path');};
   this.$('#trace-use-route').onclick=()=>{const c=this.selected();if(!c)return;const width=(Number(c.out_path_hash_mode||0)+1)*2;this.$('#trace-mode').value='manual';if(![2,4,8].includes(width)){this.text('#trace-picker-status','Szerokość zapisanej trasy nie jest obsługiwana przez ten tryb trace.');return;}this.$('#trace-width').value=String(width/2);this.$('#trace-path').value=(String(c.out_path||'').match(new RegExp(`.{1,${width}}`,'g'))||[]).join(',');this.updateTracePreview();};
   this.$('#login-form').onsubmit=e=>{e.preventDefault();const p=this.$('#password'),value=p.value;p.value='';this.runRPT('login',value);};
   this.$('#console-form').onsubmit=e=>{e.preventDefault();this.consoleHistoryIndex=undefined;this.runRPT('console',this.$('#command').value);};

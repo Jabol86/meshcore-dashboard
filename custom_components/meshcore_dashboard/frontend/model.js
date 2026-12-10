@@ -1,4 +1,4 @@
-export const VERSION='1.7.2';
+export const VERSION='1.7.3';
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],
  ['battery_percentage','Bateria','amber','mdi:battery'],['last_rssi','Ostatni RSSI','blue','mdi:signal'],
@@ -276,3 +276,25 @@ export function appendTraceHop(target,input,id,width){
  const next=[...parts,id.slice(0,Number(width)*2)].join(',');tracePath(target,next,Number(width));return next;
 }
 export const discoveryRemaining=(scan,now=Date.now())=>scan?Math.max(0,Math.ceil((scan.until-now)/1000)):0;
+
+export const searchText=v=>String(v||'').toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+export function suggestRepeaters(list,query,target=''){
+ const q=searchText(query).trim();return list.filter(c=>c.type===2&&c.id!==target&&(!q||searchText(`${c.name} ${c.id}`).includes(q))).sort((a,b)=>Number(searchText(b.name).startsWith(q))-Number(searchText(a.name).startsWith(q))||a.name.localeCompare(b.name,'pl')).slice(0,10);
+}
+export function traceToken(value,caret=value.length){
+ const before=value.slice(0,caret),separator=Math.max(...[',',';','→','>'].map(c=>before.lastIndexOf(c)));
+ let start=separator+1,end=value.length;for(let i=caret;i<value.length;i++)if(/[,;→>]/.test(value[i])){end=i;break;}
+ const chunk=value.slice(start,caret);if(/^\s*(?:[a-f\d]{2,8}\s+)+[^,]*$/i.test(chunk)){const match=chunk.match(/^(\s*(?:[a-f\d]{2,8}\s+)+)/i);start+=match[0].length;}
+ return {start,end,query:value.slice(start,caret).trim()};
+}
+export function replaceTraceName(target,value,id,width,caret=value.length){
+ if(!hex(id))throw Error('Wybierz RPT z listy podpowiedzi.');const token=traceToken(value,caret);
+ const next=value.slice(0,token.start)+id.slice(0,Number(width)*2)+value.slice(token.end);tracePath(target,next,Number(width));return next.trim().replace(/\s*,\s*/g,', ');
+}
+export function coordinates(value){
+ const lat=value?.adv_lat??value?.latitude,lon=value?.adv_lon??value?.longitude;
+ if(lat==null||lon==null||String(lat).trim()===''||String(lon).trim()==='')return null;
+ const a=Number(lat),b=Number(lon);return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a)<=90&&Math.abs(b)<=180&&(a!==0||b!==0)?{lat:a,lon:b}:null;
+}
+export function mercator({lat,lon}){const phi=Math.max(-85.05112878,Math.min(85.05112878,lat))*Math.PI/180;return {x:(lon+180)/360,y:(1-Math.asinh(Math.tan(phi))/Math.PI)/2};}
+export function distanceKm(a,b){const r=Math.PI/180,dlat=(b.lat-a.lat)*r,dlon=(b.lon-a.lon)*r;const h=Math.sin(dlat/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dlon/2)**2;return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(Math.max(0,1-h)));}

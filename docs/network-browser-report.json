@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "top and bottom metric order persists and stays scoped to companion",
+    "inline and search route suggestions appear automatically, support keyboard and replace names safely",
+    "station illustration replaces the circle and duplicate neighbor cards are removed",
+    "map fits all located repeaters and origin, draws measured links only and explains missing GPS",
+    "map does not invent positions and cleans up on close",
+    "suggestions and map dialog fit HD, full HD and phones"
+  ],
+  "scope": "Mock HA; tile responses intercepted locally; no physical radio."
+}

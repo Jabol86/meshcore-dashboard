@@ -1,4 +1,4 @@
-# Instalacja i sprawdzenie MeshCore Dashboard 1.7.2
+# Instalacja i sprawdzenie MeshCore Dashboard 1.7.3
 
 1. `meshcore-ha` musi już działać z companionem. Dla kilku urządzeń dodaj kilka wpisów integracji MeshCore: USB, Bluetooth albo TCP dla Wi-Fi.
 2. Wbudowany Marketplace: **Ustawienia → Marketplace → Dodaj z linku** → `https://github.com/Jabol86/meshcore-dashboard`. Połącz GitHub, jeżeli pojawi się taki krok. Repozytorium trzeba dodać linkiem — nie jest jeszcze w domyślnym katalogu. W starszym HA z HACS: trzy kropki → **Niestandardowe repozytoria**, ten sam adres, typ **Integracja**.
@@ -11,7 +11,7 @@ Nie dodawaj nowego `panel_custom`, zasobu Lovelace ani pakietu historii YAML.
 
 ## Paczka do pobrania
 
-[Wydanie 1.7.2](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.2) zawiera paczkę Marketplace `meshcore_dashboard.zip` oraz paczkę ręczną `meshcore-dashboard-1.7.2.zip`. Do instalacji ręcznej skopiuj katalog `custom_components/meshcore_dashboard` z drugiej paczki do `/config/custom_components/`, uruchom HA ponownie i dodaj integrację. Plik `checksums.txt` zawiera sumy SHA-256.
+[Wydanie 1.7.3](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.3) zawiera paczkę Marketplace `meshcore_dashboard.zip` oraz paczkę ręczną `meshcore-dashboard-1.7.3.zip`. Do instalacji ręcznej skopiuj katalog `custom_components/meshcore_dashboard` z drugiej paczki do `/config/custom_components/`, uruchom HA ponownie i dodaj integrację. Plik `checksums.txt` zawiera sumy SHA-256.
 
 ## Przejście ze starej wersji
 

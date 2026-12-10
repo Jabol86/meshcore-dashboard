@@ -20,6 +20,7 @@ def test_marketplace_zip_has_component_at_root(tmp_path):
         assert manifest["domain"] == "meshcore_dashboard"
         assert manifest["version"] == json.loads((ROOT / "custom_components/meshcore_dashboard/manifest.json").read_text(encoding="utf8"))["version"]
         assert "frontend/meshcore-dashboard-loader.js" in archive.namelist()
+        assert "frontend/network-map.js" in archive.namelist()
         assert not any(name.startswith("custom_components/") or "__pycache__" in name or name.endswith(".pyc") or ".." in name.split("/") for name in archive.namelist())
     with ZipFile(manual) as archive:
         assert "custom_components/meshcore_dashboard/manifest.json" in archive.namelist()
