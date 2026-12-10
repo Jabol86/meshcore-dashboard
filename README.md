@@ -1,6 +1,6 @@
 # MeshCore Dashboard for Home Assistant
 
-**Home Assistant Marketplace / HACS integration · 1.7.0 · MIT**
+**Home Assistant Marketplace / HACS integration · 1.7.1 · MIT**
 
 A sidebar dashboard for MeshCore networks using one or more companions connected through **USB, Bluetooth (BLE), or Wi-Fi/TCP**. Radio connections are managed by [meshcore-ha](https://github.com/meshcore-dev/meshcore-ha); this integration adds the dashboard and a local message archive.
 
@@ -42,10 +42,10 @@ No `panel_custom`, Lovelace resource or archive automation YAML is required.
 
 ### Downloadable packages
 
-Get [release 1.7.0](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.0):
+Get [release 1.7.1](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.1):
 
 - `meshcore_dashboard.zip` is downloaded automatically by Marketplace/HACS. Component files are at the archive root.
-- [meshcore-dashboard-1.7.0.zip](https://github.com/Jabol86/meshcore-dashboard/releases/download/1.7.0/meshcore-dashboard-1.7.0.zip) is for manual installation. Copy its `custom_components/meshcore_dashboard` folder into `/config/custom_components/`, restart HA and add the integration.
+- [meshcore-dashboard-1.7.1.zip](https://github.com/Jabol86/meshcore-dashboard/releases/download/1.7.1/meshcore-dashboard-1.7.1.zip) is for manual installation. Copy its `custom_components/meshcore_dashboard` folder into `/config/custom_components/`, restart HA and add the integration.
 - `checksums.txt` contains SHA-256 checksums for both archives.
 
 ## Adding USB, BLE or Wi-Fi companions

@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "banner moves continuously, respects reduced motion",
+    "favorites filter removes other channels from both list and selector",
+    "own message updates in place from real copy metadata and does not create notifications",
+    "technical failures remain in notification history",
+    "direct and discovery lists filter by name and contact type, defaulting to people",
+    "neighbors render named graph and real signal readings; console stays closed until opened",
+    "counter gaps use separate traces and repeater statuses have visible explanations",
+    "updated views fit HD, full HD and two phone sizes"
+  ],
+  "scope": "Mock HA; physical radio and real HA startup not tested."
+}

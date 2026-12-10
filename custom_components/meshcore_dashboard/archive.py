@@ -54,6 +54,11 @@ def normalize(data: Any, now: float) -> dict | None:
         value = data.get(key)
         if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
             result[key] = value
+    for key in ("ack_received", "repeats_observable", "collecting", "progressive"):
+        if isinstance(data.get(key), bool):
+            result[key] = data[key]
+    if data.get("progressive") is False and "collecting" not in data:
+        result["collecting"] = False
     copies = data.get("rx_log_data")
     if isinstance(copies, list):
         result["rx_log_data"] = []
@@ -61,7 +66,7 @@ def normalize(data: Any, now: float) -> dict | None:
             if not isinstance(copy, dict):
                 continue
             safe = {}
-            for key in ("snr", "rssi", "path_len"):
+            for key in ("snr", "rssi", "path_len", "path_hash_size"):
                 value = copy.get(key)
                 if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
                     safe[key] = value

@@ -60,3 +60,19 @@ def test_clear_scope_and_corrupt_saved_data():
     assert archive.query("ble", "channel", "0", NOW)
     archive.clear()
     assert archive.dump(NOW) == {"messages": []}
+
+
+def test_delivery_flags_and_route_width_survive_restart():
+    archive = MessageArchive()
+    archive.add(message(send_id="channel", outgoing=True, progressive=False, collecting=True, repeats_observable=True), NOW)
+    assert archive.query("usb", "channel", "0", NOW)[0]["collecting"] is True
+    archive.add(message(send_id="channel", progressive=False, repeater_count=1, rx_log_data=[{"path": "aabb", "path_len": 1, "path_hash_size": 2, "snr": 9}]), NOW)
+    archive.add(message(message_type="direct", pubkey_prefix="123456789abc", send_id="dm", outgoing=True, ack_received=True), NOW)
+    loaded = MessageArchive()
+    loaded.load(archive.dump(NOW), NOW)
+    channel = loaded.query("usb", "channel", "0", NOW)[0]
+    assert channel["outgoing"] is True
+    assert channel["collecting"] is False
+    assert channel["repeats_observable"] is True
+    assert channel["rx_log_data"][0]["path_hash_size"] == 2
+    assert loaded.query("usb", "direct", "123456789abc", NOW)[0]["ack_received"] is True

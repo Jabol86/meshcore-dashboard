@@ -10,6 +10,7 @@ DOMAIN = "meshcore_dashboard"
 
 def add(archive, file, name):
     info = ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+    info.create_system = 3
     info.compress_type = ZIP_DEFLATED
     info.external_attr = 0o100644 << 16
     archive.writestr(info, file.read_bytes())
@@ -33,7 +34,7 @@ def build_release(output=None):
         for name in ("README.md", "LICENSE", "hacs.json", "docs/INSTALL-PL.md", "docs/API.md", "docs/RELEASE-NOTES.md"):
             add(archive, ROOT / name, name)
     checksums = output / "checksums.txt"
-    checksums.write_text("".join(f"{sha256(file.read_bytes()).hexdigest()}  {file.name}\n" for file in (marketplace, manual)), encoding="utf8")
+    checksums.write_bytes("".join(f"{sha256(file.read_bytes()).hexdigest()}  {file.name}\n" for file in (marketplace, manual)).encode("utf8"))
     return marketplace, manual, checksums
 
 

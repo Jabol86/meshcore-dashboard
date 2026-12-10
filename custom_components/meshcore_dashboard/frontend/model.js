@@ -1,4 +1,4 @@
-export const VERSION='1.7.0';
+export const VERSION='1.7.1';
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],
  ['battery_percentage','Bateria','amber','mdi:battery'],['last_rssi','Ostatni RSSI','blue','mdi:signal'],
@@ -33,9 +33,9 @@ export function entries(rows,devices){return [...new Set(rows.filter(r=>r.platfo
 export function contacts(list=[]){return list.filter(c=>hex(c.public_key||c.pubkey_prefix)).map(c=>({...c,id:String(c.public_key||c.pubkey_prefix).slice(0,12).toLowerCase(),name:String(c.adv_name||c.name||c.pubkey_prefix||'Nieznany'),added:c.added_to_node===true,type:Number(c.type)}));}
 export function channels(list=[],allowed){return list.filter(c=>Number.isInteger(c.channel_idx)&&(!allowed||allowed.includes(c.channel_idx))).map(c=>({id:String(c.channel_idx),name:c.channel_name||(c.channel_idx===0?'Public':`Kanał ${c.channel_idx}`)}));}
 export const messageKey=d=>`${d.entry_id||''}/${d.send_id?'tx:'+d.send_id:d.entity_id+':'+d.timestamp}`;
-export function upsert(list,d){const key=messageKey(d),i=list.findIndex(m=>messageKey(m)===key);return i<0?[...list,{...d}].slice(-300):list.map((m,n)=>n===i?{...m,...d}:m);}
+export function upsert(list,d){const key=messageKey(d),i=list.findIndex(m=>messageKey(m)===key);const data=d.progressive===false&&d.collecting===undefined?{...d,collecting:false}:d;return i<0?[...list,{...data}].slice(-300):list.map((m,n)=>n===i?{...m,...data}:m);}
 export function matches(d,mode,target){return !!target&&d.message_type===mode&&(mode==='channel'?String(d.channel_idx)===target:String(d.pubkey_prefix||d.contact_public_key||'').toLowerCase().startsWith(target.toLowerCase()));}
-export function delivery(d){if(!d.outgoing)return 'Odebrano';if(d.message_type==='direct')return d.ack_received?'Dostarczono · ACK':d.progressive?'Radio przyjęło · oczekiwanie na ACK':'Brak potwierdzenia ACK';if(d.repeats_observable===false)return 'Nadano · powtórzenia nieobserwowalne';return `Nadano · kopie RX: ${d.repeater_count??0}${d.collecting||d.progressive?' · zbieranie':''}`;}
+export function delivery(d){if(!d.outgoing)return 'Odebrano';if(d.message_type==='direct')return d.ack_received?'Dostarczono · ACK':d.progressive?'Radio przyjęło · oczekiwanie na ACK':'Brak potwierdzenia ACK';if(d.observation_expired||((d.collecting||d.progressive)&&Date.now()-epochSeconds(d.timestamp)*1000>60000))return 'Nadano · brak końcowego raportu RX';if(d.repeats_observable===false)return 'Nadano · powtórzenia nieobserwowalne';const count=Math.max(d.rx_log_data?.length||0,Number(d.repeater_count)||0);if(d.repeater_count==null&&!Array.isArray(d.rx_log_data)&&!d.collecting&&!d.progressive)return 'Nadano · brak danych o kopiach RX';return count?`Nadano · usłyszano ${count} ${count===1?'kopię':'kopii'} RX${d.collecting||d.progressive?' · nasłuch':''}`:d.collecting||d.progressive?'Nadano · nasłuch retransmisji…':'Nadano · nie usłyszano kopii RX';}
 export function sendData(entry,mode,target,message,options){
  if(!entry||!['channel','direct'].includes(mode)||!options.some(x=>x.id===target))throw Error('Wybierz dostępnego odbiorcę i companiona.');
  const text=message.trim();if(!text)throw Error('Wpisz wiadomość.');
@@ -45,7 +45,7 @@ export function sendData(entry,mode,target,message,options){
 export function format(state){if(!state||['unknown','unavailable',''].includes(state.state))return '—';if(state.attributes?.human_readable)return state.attributes.human_readable;const n=Number(state.state),u=state.attributes?.unit_of_measurement;return `${Number.isFinite(n)?new Intl.NumberFormat('pl-PL',{maximumFractionDigits:['MHz','V'].includes(u)?3:2}).format(n):state.state}${u?' '+u:''}`;}
 export function command(action,key,value=''){
  if(!hex(key))throw Error('Nieprawidłowy klucz RPT.');const prefix=key.slice(0,12).toLowerCase();
- const names={status:'req_status_sync',telemetry:'req_telemetry_sync',neighbours:'req_neighbours_sync',basic:'req_basic_sync',logout:'send_logout',add:'add_contact'};
+ const names={status:'req_status_sync',telemetry:'req_telemetry_sync',neighbours:'fetch_all_neighbours',basic:'req_basic_sync',logout:'send_logout',add:'add_contact'};
  if(names[action])return `${names[action]} ${prefix}`;
  const remote={advert_local:'advert.zerohop',advert_flood:'advert',discover_neighbours:'discover.neighbors'};
  if(remote[action])return `send_cmd ${prefix} ${quote(remote[action])}`;
@@ -53,7 +53,14 @@ export function command(action,key,value=''){
  if(action==='console'){if(!value.trim()||/[\r\n\0]/.test(value))throw Error('Wpisz jedno polecenie do RPT.');return `send_cmd ${prefix} ${quote(value.trim())}`;}
  throw Error('Nieznana akcja RPT.');
 }
-export function rates(rows=[]){let prev;return rows.flatMap(r=>{const t=+new Date(r.last_updated||r.last_changed),n=Number(r.state);if(!Number.isFinite(t)||!Number.isFinite(n)||r.state===''){prev=undefined;return [];}const p=prev;prev={t,n};if(!p||t<=p.t||n<p.n)return [];return [{t,value:(n-p.n)/((t-p.t)/60000)}];});}
+export function rates(rows=[]){
+ let prev,segment=0;const points=[];
+ for(const r of rows){const t=+new Date(r.last_updated||r.last_changed),n=Number(r.state);
+  if(!Number.isFinite(t)||!Number.isFinite(n)||r.state==null||String(r.state).trim()===''){prev=undefined;segment++;continue;}
+  const p=prev;prev={t,n};if(!p)continue;if(t<=p.t||n<p.n){segment++;continue;}
+  points.push({t,from:p.t,value:(n-p.n)/((t-p.t)/60000),segment});
+ }return points;
+}
 export function path(c){const n=Number(c.out_path_len);if(n===0)return 'Połączenie bezpośrednie · 0 hopów';if(n<0||!Number.isFinite(n))return 'Trasa nieznana';const width=(Number(c.out_path_hash_mode??0)+1)*2;return width>=2&&width<=8&&c.out_path?(String(c.out_path).match(new RegExp(`.{1,${width}}`,'g'))||[]).join(' → ')+` · ${n} hopów`:`${n} hopów`;}
 export function tracePath(target,input='',width=1){
  if(!hex(target)||![1,2,4].includes(Number(width)))throw Error('Nieprawidłowy cel lub szerokość hashy trasy.');
@@ -64,7 +71,12 @@ export function tracePath(target,input='',width=1){
  return {outbound,roundtrip,path:roundtrip.join(''),flags:{1:0,2:1,4:2}[width],width};
 }
 export function chartValue(value){return Number.isFinite(value)?new Intl.NumberFormat('pl-PL',{maximumFractionDigits:value<1?2:1}).format(value):'—';}
-export function chartPoints(rows,start,end,limit=240){const list=rows.filter(p=>p.t>=start&&p.t<=end&&Number.isFinite(p.value));if(list.length<=limit)return list;const span=Math.max(1,(end-start)/limit),bins=new Map();for(const p of list){const key=Math.floor((p.t-start)/span),bin=bins.get(key)||{t:0,value:0,n:0};bin.t+=p.t;bin.value+=p.value;bin.n++;bins.set(key,bin);}return [...bins.values()].map(b=>({t:b.t/b.n,value:b.value/b.n}));}
+export function chartPoints(rows,start,end,limit=240){
+ const list=rows.filter(p=>p.t>=start&&p.t<=end&&Number.isFinite(p.value));if(list.length<=limit)return list;
+ const span=Math.max(1,(end-start)/limit),bins=new Map();
+ for(const p of list){const key=`${p.segment??0}/${Math.floor((p.t-start)/span)}`,bin=bins.get(key)||{t:p.t,from:p.from??p.t,value:0,n:0,segment:p.segment};bin.t=Math.max(bin.t,p.t);bin.from=Math.min(bin.from,p.from??p.t);bin.value+=p.value;bin.n++;bins.set(key,bin);}
+ return [...bins.values()].map(b=>({...b,value:b.value/b.n}));
+}
 
 const RADIO_QUALITY={
  last_rssi:{cutoffs:[-115,-100,-85],labels:['Słaby sygnał','Umiarkowany sygnał','Dobry sygnał','Silny sygnał']},
@@ -105,10 +117,11 @@ export function lastTransmission(sensor,live){
  if(!useLive&&(!state||['idle','unknown','unavailable'].includes(state)))return null;
  const d=useLive?live:a;
  const channel=d.message_type==='channel';
- const count=d.repeater_count;
+ const count=d.repeater_count??d.rx_log_data?.length;
  const waiting=useLive?d.collecting||d.progressive===true:state==='waiting';
  let label,tone;
  if(d.failed){label='Nie nadano';tone='red';}
+ else if(d.observation_expired){label='Nadano · brak końcowego raportu RX';tone='amber';}
  else if(channel){
   label=waiting?'Nadano · zbieranie kopii RX':'Nadano na kanale';
   tone='blue';
@@ -237,4 +250,18 @@ export function contactPlan(mode,value,list){
 export function archiveRecord(row,entry,mode,target){
  const text=typeof row?.message==='string'?row.message.trim():row?.message;if(typeof text!=='string'||!text.startsWith('MESHCORE_ARCHIVE_V1 '))return null;
  try{const d=JSON.parse(text.slice(20));if(d.entry_id!==entry||typeof d.message!=='string'||!matches(d,mode,target))return null;const t=typeof d.timestamp==='number'?d.timestamp*1000:Date.parse(d.timestamp);if(!Number.isFinite(t))return null;return {...d,history:true,structured:true,timestamp:new Date(t).toISOString()};}catch{return null;}
+}
+
+
+export const technicalNotice=text=>/błąd|błęd|nie udało|nie wysłano|timeout|odrzu|nie pobrano|utracono|przywrócone|niedostęp|wymaga.*administrator|nie można|nie powiod/i.test(text);
+export const contactType=type=>({1:'Osoba',2:'Repeater',3:'Room server',4:'Czujnik'}[type]||'Inny / nieznany');
+export function filterContacts(list,query='',type='1'){
+ const q=query.toLocaleLowerCase('pl');
+ return list.filter(c=>(type==='all'||String(c.type)===type)&&`${c.name} ${c.id}`.toLocaleLowerCase('pl').includes(q));
+}
+export function neighborData(response){
+ const r=response?.result??response?.payload??response;
+ if(!r||!Array.isArray(r.neighbours))return null;
+ const rows=r.neighbours.filter(n=>n&&/^[a-f\d]{6,64}$/i.test(n.pubkey||'')).map(n=>({id:n.pubkey.toLowerCase(),snr:rxNumber(n.snr),rssi:rxNumber(n.rssi),age:rxNumber(n.secs_ago)}));
+ return {rows,total:Number.isFinite(Number(r.neighbours_count))?Number(r.neighbours_count):rows.length,at:Date.now()};
 }
