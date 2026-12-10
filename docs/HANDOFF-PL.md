@@ -1,0 +1,127 @@
+# Kontynuacja projektu na innym komputerze
+
+## Start
+
+Repozytorium: <https://github.com/Jabol86/meshcore-dashboard>, gałąź `main`.
+
+```sh
+git clone https://github.com/Jabol86/meshcore-dashboard.git
+cd meshcore-dashboard
+git status
+```
+
+Otwórz **katalog główny tego repozytorium** jako projekt w Codexie. Plik `AGENTS.md` w jego korzeniu zawiera instrukcje dla agenta. Jako pierwszą wiadomość możesz wkleić:
+
+> Przeczytaj AGENTS.md i docs/HANDOFF-PL.md. Sprawdź aktualny stan repozytorium i kontynuuj pracę nad MeshCore Dashboard. Zachowaj ustalenia projektu. Moje nowe zadanie: …
+
+Kontekst jest w plikach, więc nowa sesja nie musi mieć historii poprzedniego czatu. Dostęp do zapisu na GitHubie trzeba zapewnić na nowym komputerze przez własne logowanie/połączenie. Repozytorium nie zawiera i nie przenosi tokenów.
+
+## Zapisany stan bazowy
+
+Na moment utworzenia tego dokumentu opublikowano **1.7.6**: <https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.6>. Kod wydania: `940ab68633a7458b383e8d2748afbf57f001fb45`. Późniejsze commity dokumentacyjne na `main` mogą być nowsze niż tag — sprawdź aktualny stan przed pracą.
+
+- Cztery zakładki: Przegląd, Kanały, Prywatne, RPT; wielu companionów.
+- Automatycznie rejestrowany panel boczny, bez ręcznego `panel_custom` lub kopiowania zasobów do `www`.
+- Archiwum wiadomości na hoście HA działa także przy zamkniętym panelu. UI uzupełnia je o lokalną kopię i historyczny Logbook, jeśli jest dostępny.
+- Kanały: zapis/usuwanie na companionie, ulubione i filtr. Kontakty: dodawanie z odkrytych, prefiksu klucza lub karty, filtry nazwy i rodzaju.
+- RPT: ulubione, status, telemetria, konsola, adverty, discovery, mapa sąsiadów, ręczna sekwencja TRACE z opcjonalnym powrotem.
+- Wynik TRACE ma nazwy odbiorców, kierunki, SNR każdego odcinka i słupki jakości. Skróty niejednoznaczne pozostają oznaczone.
+- Animowane tło jest sześciokątne. Wybór i kolejność parametrów są konfigurowalne lokalnie.
+- Bot jest całkowicie oddzielony od tej publicznej integracji.
+
+## Mapa plików
+
+| Plik/katalog | Rola |
+| --- | --- |
+| `custom_components/meshcore_dashboard/manifest.json` | Manifest HA, zależności i wersja |
+| `__init__.py` w komponencie | Rejestracja zasobów, panelu i cyklu życia integracji |
+| `config_flow.py`, `strings.json`, `translations/` | Konfiguracja i opcje PL/EN |
+| `archive.py` | Normalizacja, ograniczanie i filtrowanie archiwum wiadomości |
+| `runtime.py`, `websocket.py` | Zdarzenia HA, zapis Store, historia i uprawnienia |
+| `frontend/meshcore-dashboard-loader.js` | Element panelu i przeładowywanie modułów/CSS |
+| `frontend/meshcore-dashboard.js` | Stan UI, zdarzenia, usługi, wiadomości, RPT i wynik TRACE |
+| `frontend/model.js` | Czyste funkcje danych, encji, pomiarów, tras, nazw i geometrii |
+| `frontend/views.js`, `frontend/meshcore-dashboard.css` | Szablony i responsywny wygląd |
+| `frontend/network-map.js` | Mapa GPS sąsiadów z pozycją wybranego RPT |
+| `docs/preview.html`, `docs/preview.js` | Jawny podgląd na fikcyjnych danych i atrapa HA |
+| `tests/` | Kontrakty backendu, model JS i scenariusze przeglądarkowe |
+| `tools/release.py` | Powtarzalne paczki Marketplace i ręczne, SHA-256 |
+| `.github/workflows/release.yaml` | Testy, budowanie i publikacja GitHub Release |
+| `docs/API.md` | Interfejs zdarzeń i historii dla osobnych konsumentów |
+| `docs/INSTALL-PL.md` | Instalacja, migracja i próba na rzeczywistym HA |
+| `docs/validation.json`, `docs/*-report.json` | Deklarowany zakres wykonanych testów |
+
+Nazwy skrócone w tabeli odnoszą się do katalogu komponentu, o ile nie podano innej ścieżki.
+
+## Uruchomienie lokalne
+
+Środowisko testowe CI używa Pythona 3.13. Zależności przeglądarkowe są w `package.json`. Nie są częścią instalowanego komponentu.
+
+### Windows / PowerShell
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r tests/requirements.txt
+npm install
+npx playwright install chromium
+.\.venv\Scripts\python.exe -m pytest -q
+npm test
+npm run test:browser
+```
+
+### Linux/macOS
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r tests/requirements.txt
+npm install
+npx playwright install chromium
+.venv/bin/python -m pytest -q
+npm test
+npm run test:browser
+```
+
+Na Linuksie Playwright może wymagać bibliotek systemowych: `npx playwright install --with-deps chromium`.
+
+Podgląd: `npm run preview`, następnie <http://127.0.0.1:8765/docs/preview.html>. Podgląd nie jest połączeniem z radiem. Serwer wiąże tylko adres lokalny. Jeżeli port 8765 jest zajęty, zakończ własny poprzedni podgląd przed testami.
+
+Opcjonalnie testy mogą użyć zainstalowanego Edge:
+
+```powershell
+$env:CHROMIUM_CHANNEL='msedge'
+npm run test:browser
+```
+
+`PLAYWRIGHT_MODULE` jest opcjonalną ścieżką do modułu Playwright, gdy dostarcza go środowisko Codexa. Zwykłe `npm install` jej nie potrzebuje. Nie kopiuj ścieżek do bibliotek z innego komputera. W zarządzanym sandboxie Windows testy asyncio mogą wymagać uruchomienia poza sandboxem ze względu na lokalne gniazda; nie jest to dowód błędu integracji. Nie omijaj odmowy uprawnień.
+
+## Co rzeczywiście sprawdzono
+
+Stan 1.7.6: **15 testów Python** (13 kontraktów/archiwum i 2 paczek), **34 testy JS**, **42 scenariusze przeglądarkowe**. Scenariusze przeglądarkowe używały atrap HA i Edge na komputerze, w rozmiarach HD, Full HD i telefonów.
+
+Nie uruchomiono pełnej instalacji HA ani fizycznego radia w tym środowisku testowym. Raportów nie wolno przedstawiać jako testu prawdziwego połączenia USB/BLE/TCP. Po zmianie protokołu potrzebna jest próba użytkownika na jego radiu.
+
+Pliki PNG w `docs/` są z podglądu/testów na fikcyjnych danych. Mapa na zrzutach może pokazywać `TEST MAP TILE`, ponieważ testy przechwytują kafelki. Starsze zrzuty ilustrują wcześniejsze wersje; za aktualny kod odpowiadają źródła i tag wydania.
+
+## Publikacja następnej wersji
+
+1. Sprawdź bieżący `main`, zmiany użytkownika i aktualne wydanie. Ukończ zmianę i właściwe testy.
+2. Podbij wersję spójnie: `manifest.json`, `const.py`, `frontend/model.js`, `frontend/meshcore-dashboard-loader.js`, `package.json`, README, instrukcja PL i `docs/validation.json`.
+3. Napisz `docs/RELEASE-NOTES.md` dla użytkownika instalującego aktualizację. Zachowaj prawdziwe ograniczenia walidacji.
+4. Uruchom `python tools/release.py` w aktywnym środowisku lub przez `.venv/.../python`. Wynik w `dist/`:
+   - `meshcore_dashboard.zip` — pliki komponentu w głównym katalogu, pobierane przez Marketplace/HACS;
+   - `meshcore-dashboard-VERSION.zip` — paczka ręczna z `custom_components/meshcore_dashboard/`;
+   - `checksums.txt` — SHA-256 obu paczek.
+5. Commit i push do `main` uruchamiają workflow, jeśli zmienił się manifest lub inny plik wymieniony w `paths` workflow. Workflow sam publikuje stabilny tag równy wersji manifestu i dołącza paczki.
+6. Poczekaj na sukces Actions. Sprawdź publiczne Release, tag, `prerelease: false`, nazwy plików i ich digests zgodne z lokalnymi sumami. Dopiero wtedy informuj, że aktualizacja jest opublikowana.
+
+Sama zmiana dokumentacji przekazania nie wymaga nowej wersji. Nie zmieniaj przy tym plików wyzwalających workflow wydania: istniejący workflow potrafi zastąpić paczki istniejącej wersji. ZIP-y są załącznikami wydań, a nie plikami trzymanymi w Git.
+
+Instalacja/aktualizacja użytkownika: Marketplace/HACS → MeshCore Dashboard → pobranie → restart HA → przeładowanie przeglądarki. „Odśwież panel” przeładowuje moduły i CSS; nie przeładowuje backendu Python.
+
+## Referencje protokołu
+
+- <https://github.com/meshcore-dev/meshcore-ha> — szczególnie `services.py`, konwersja argumentów i zdarzenia.
+- <https://github.com/meshcore-dev/meshcore_py> — `commands/messaging.py` (`send_trace`) oraz `reader.py` (`TRACE_DATA`).
+- <https://github.com/meshcore-dev/MeshCore> — firmware i `discover.neighbors`.
+
+Najważniejsza dotychczasowa regresja: ścieżka tekstowa SDK z przecinkami nie jest tym samym co argument `bytes` w usłudze HA. W publicznym panelu właściwe jest `plan.bytesHex`. Testy mają odrzucać przecinki na wejściu konwertera HA.

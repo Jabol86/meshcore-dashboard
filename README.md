@@ -104,6 +104,10 @@ Remove the integration in **Settings → Devices & services** to remove its side
 
 See [docs/API.md](docs/API.md) for the versioned message event and authenticated history endpoints. Private implementations stay in a different repository or local integration; their source and configuration need not be added here.
 
+## Continuing development on another computer
+
+Read [AGENTS.md](AGENTS.md) and the [Polish handoff guide](docs/HANDOFF-PL.md). They contain the project constraints, architecture, portable setup, protocol pitfalls, validation limits and release procedure. Clone this repository and open its root in Codex; no previous chat history is required.
+
 ## Development and validation
 
 ```sh
