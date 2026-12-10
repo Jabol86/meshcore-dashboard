@@ -1,6 +1,6 @@
 # MeshCore Dashboard for Home Assistant
 
-**Home Assistant Marketplace / HACS integration · 1.7.4 · MIT**
+**Home Assistant Marketplace / HACS integration · 1.7.5 · MIT**
 
 A sidebar dashboard for MeshCore networks using one or more companions connected through **USB, Bluetooth (BLE), or Wi-Fi/TCP**. Radio connections are managed by [meshcore-ha](https://github.com/meshcore-dev/meshcore-ha); this integration adds the dashboard and a local message archive.
 
@@ -42,10 +42,10 @@ No `panel_custom`, Lovelace resource or archive automation YAML is required.
 
 ### Downloadable packages
 
-Get [release 1.7.4](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.4):
+Get [release 1.7.5](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.5):
 
 - `meshcore_dashboard.zip` is downloaded automatically by Marketplace/HACS. Component files are at the archive root.
-- [meshcore-dashboard-1.7.4.zip](https://github.com/Jabol86/meshcore-dashboard/releases/download/1.7.4/meshcore-dashboard-1.7.4.zip) is for manual installation. Copy its `custom_components/meshcore_dashboard` folder into `/config/custom_components/`, restart HA and add the integration.
+- [meshcore-dashboard-1.7.5.zip](https://github.com/Jabol86/meshcore-dashboard/releases/download/1.7.5/meshcore-dashboard-1.7.5.zip) is for manual installation. Copy its `custom_components/meshcore_dashboard` folder into `/config/custom_components/`, restart HA and add the integration.
 - `checksums.txt` contains SHA-256 checksums for both archives.
 
 ## Adding USB, BLE or Wi-Fi companions
@@ -64,7 +64,7 @@ Repeater discovery has two steps: send **Rozpocznij odkrywanie**, wait for the 6
 
 The **Mapa** button opens the selected repeater and its located neighbors on a geographic map. The origin is **the selected repeater GPS**, never the companion or HA home. Missing coordinates are reported. Only observed neighbor-to-repeater links are colored by their measured SNR; this is not end-to-end route quality. Click a marker for readings and their timestamps. OpenStreetMap tiles load directly in the browser only when the map is opened; internet access is required and attribution stays visible. Tile images send an explicit origin Referer compatible with HA; a tile failure leaves GPS markers visible with a status message. The panel does not request the browser location.
 
-Trace inputs show automatic name/key suggestions with keyboard support. The manual editor accepts the complete repeater sequence, displays names and optionally mirrors the route for the return. Enter sends chat messages; Shift+Enter adds a newline. The header mesh animation is decorative; TX/RX events add activity pulses.
+Trace inputs show automatic name/key suggestions with keyboard support. The manual editor accepts the complete repeater sequence, displays names and optionally mirrors the route for the return. Enter sends chat messages; Shift+Enter adds a newline. The header honeycomb animation is decorative; signals travel along hexagon edges and TX/RX events add activity pulses. MeshCore HA receives the raw trace path as a continuous HEX token and converts it to bytes before invoking the SDK.
 
 ## Archive
 

@@ -1,4 +1,4 @@
-export const VERSION='1.7.4';
+export const VERSION='1.7.5';
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],
  ['battery_percentage','Bateria','amber','mdi:battery'],['last_rssi','Ostatni RSSI','blue','mdi:signal'],
@@ -306,5 +306,15 @@ export function traceSequence(input,width=2,returnPath=true){
  if(outbound.some(h=>h.length!==width*2||!/^[a-f\d]+$/i.test(h)))throw Error(`Każda stacja musi mieć ${width*2} znaki HEX. Wybierz nazwę z podpowiedzi lub popraw szerokość hasha.`);
  const roundtrip=returnPath?[...outbound,...outbound.slice(0,-1).reverse()]:[...outbound];
  if(roundtrip.length>63||roundtrip.length*width>64)throw Error('Trasa jest za długa. Skróć listę RPT.');
- return {outbound,roundtrip,path:roundtrip.join(','),flags:{1:0,2:1,4:2}[width],width,returnPath};
+ return {outbound,roundtrip,path:roundtrip.join(','),bytesHex:roundtrip.join(''),flags:{1:0,2:1,4:2}[width],width,returnPath};
+}
+
+export function hexMesh(width,height,radius=32){
+ const nodes=[],links=[],cells=[],vertices=new Map(),edges=new Set(),dy=Math.sqrt(3)*radius;
+ const vertex=(x,y)=>{const key=`${(Math.round(x*1000)/1000).toFixed(3)}/${(Math.round(y*1000)/1000).toFixed(3)}`;if(!vertices.has(key)){vertices.set(key,nodes.length);nodes.push([x,y]);}return vertices.get(key);};
+ for(let c=-1;c<=Math.ceil(width/(radius*1.5))+1;c++)for(let r=-1;r<=Math.ceil(height/dy)+1;r++){
+  const cx=c*radius*1.5,cy=(r+((c%2+2)%2)*.5)*dy,cell=[];
+  for(let i=0;i<6;i++)cell.push(vertex(cx+radius*Math.cos(i*Math.PI/3),cy+radius*Math.sin(i*Math.PI/3)));
+  cells.push(cell);for(let i=0;i<6;i++){const a=cell[i],b=cell[(i+1)%6],key=[Math.min(a,b),Math.max(a,b)].join('/');if(!edges.has(key)){edges.add(key);links.push([a,b]);}}
+ }return {nodes,links,cells};
 }

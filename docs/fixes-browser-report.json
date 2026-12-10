@@ -3,7 +3,7 @@
     "redundant labels are removed and chart refresh has one properly sized SVG icon",
     "Enter sends channel and private messages, Shift+Enter inserts a newline",
     "RPT reads show animated pending and success states; errors remain distinct and help text is a tooltip",
-    "trace selects any RPT, displays station names, mirrors the route optionally and sends comma-separated SDK hashes",
+    "trace selects any RPT, displays station names, mirrors the route optionally and sends a continuous HEX token required by the HA bytes converter",
     "map tiles send a valid origin Referer even under HA no-referrer and blocked tiles fall back to readable GPS markers",
     "missing chart intervals are labeled without fabricated connecting readings"
   ],

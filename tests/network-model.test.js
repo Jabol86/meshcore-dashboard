@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {suggestRepeaters,traceToken,replaceTraceName,coordinates,mercator,distanceKm,traceSequence} from '../custom_components/meshcore_dashboard/frontend/model.js';
+import {suggestRepeaters,traceToken,replaceTraceName,coordinates,mercator,distanceKm,traceSequence,hexMesh} from '../custom_components/meshcore_dashboard/frontend/model.js';
 const list=[{id:'aabbccddeeff',name:'WPI Łąwki',type:2},{id:'abcdef123456',name:'RPT Dach',type:2},{id:'112233445566',name:'Osoba',type:1}];
 test('name suggestions match Polish letters and exclude the target and people',()=>{
  assert.deepEqual(suggestRepeaters(list,'lawki').map(c=>c.id),['aabbccddeeff']);
@@ -22,6 +22,12 @@ test('missing GPS is not coerced into a location and only real coordinates are m
 });
 test('full trace sequence mirrors the selected RPT route and serializes SDK comma groups',()=>{
  const p=traceSequence('24fb,2de8,1566',2,true);assert.deepEqual(p.roundtrip,['24fb','2de8','1566','2de8','24fb']);assert.equal(p.path,'24fb,2de8,1566,2de8,24fb');assert.equal(p.flags,1);
+ assert.equal(p.bytesHex,'24fb2de815662de824fb');assert.match(p.bytesHex,/^(?:[a-f\d]{4})+$/);
  assert.deepEqual(traceSequence('24fb,2de8,1566',2,false).roundtrip,['24fb','2de8','1566']);
  assert.throws(()=>traceSequence('24fb,2d',2,true));assert.throws(()=>traceSequence('',2,true));
+});
+test('honeycomb consists of shared hexagon edges without triangular diagonals',()=>{
+ const mesh=hexMesh(1000,150),neighbors=mesh.nodes.map(()=>new Set());for(const [a,b] of mesh.links){neighbors[a].add(b);neighbors[b].add(a);assert.ok(Math.abs(Math.hypot(mesh.nodes[a][0]-mesh.nodes[b][0],mesh.nodes[a][1]-mesh.nodes[b][1])-32)<1e-6);}
+ assert.ok(mesh.cells.every(c=>c.length===6&&new Set(c).size===6));assert.ok(neighbors.every(n=>n.size<=3));
+ for(const [a,b] of mesh.links)for(const c of neighbors[a])assert.equal(neighbors[b].has(c),false);
 });
