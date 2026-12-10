@@ -1,4 +1,4 @@
-export const VERSION='1.7.3';
+export const VERSION='1.7.4';
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],
  ['battery_percentage','Bateria','amber','mdi:battery'],['last_rssi','Ostatni RSSI','blue','mdi:signal'],
@@ -298,3 +298,13 @@ export function coordinates(value){
 }
 export function mercator({lat,lon}){const phi=Math.max(-85.05112878,Math.min(85.05112878,lat))*Math.PI/180;return {x:(lon+180)/360,y:(1-Math.asinh(Math.tan(phi))/Math.PI)/2};}
 export function distanceKm(a,b){const r=Math.PI/180,dlat=(b.lat-a.lat)*r,dlon=(b.lon-a.lon)*r;const h=Math.sin(dlat/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dlon/2)**2;return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(Math.max(0,1-h)));}
+
+export function traceSequence(input,width=2,returnPath=true){
+ width=Number(width);if(![1,2,4].includes(width))throw Error('Wybierz szerokość hashy 1, 2 albo 4 bajty.');
+ const outbound=String(input).trim().split(/[\s,;→>]+/).filter(Boolean).map(s=>s.toLowerCase());
+ if(!outbound.length)throw Error('Dodaj przynajmniej jeden RPT do trasy.');
+ if(outbound.some(h=>h.length!==width*2||!/^[a-f\d]+$/i.test(h)))throw Error(`Każda stacja musi mieć ${width*2} znaki HEX. Wybierz nazwę z podpowiedzi lub popraw szerokość hasha.`);
+ const roundtrip=returnPath?[...outbound,...outbound.slice(0,-1).reverse()]:[...outbound];
+ if(roundtrip.length>63||roundtrip.length*width>64)throw Error('Trasa jest za długa. Skróć listę RPT.');
+ return {outbound,roundtrip,path:roundtrip.join(','),flags:{1:0,2:1,4:2}[width],width,returnPath};
+}

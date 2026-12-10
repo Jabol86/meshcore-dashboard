@@ -1,8 +1,8 @@
 {
-  "version": "1.7.3",
+  "version": "1.7.4",
   "python_contract_tests": 13,
-  "javascript_model_tests": 31,
-  "browser_scenarios": 33,
+  "javascript_model_tests": 32,
+  "browser_scenarios": 39,
   "browser_scope": "Mock Home Assistant in desktop Edge; four views at HD and phone sizes.",
   "python_scope": "Home Assistant API contract doubles; no real Home Assistant boot.",
   "physical_radio_tested": false,
