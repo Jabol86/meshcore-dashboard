@@ -1,0 +1,48 @@
+name: Publish release packages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - custom_components/meshcore_dashboard/manifest.json
+      - hacs.json
+      - tools/release.py
+      - docs/RELEASE-NOTES.md
+      - .github/workflows/release.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate backend contracts and release ZIP structure
+        run: |
+          python -m pip install -r tests/requirements.txt
+          python -m pytest -q
+          node --test tests/*.test.js
+      - name: Build Marketplace and manual packages
+        run: python tools/release.py
+      - name: Publish versioned release and downloadable files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          version=$(python -c 'import json; print(json.load(open("custom_components/meshcore_dashboard/manifest.json"))["version"])')
+          tag="$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/meshcore_dashboard.zip "dist/meshcore-dashboard-$version.zip" dist/checksums.txt --clobber
+          else
+            gh release create "$tag" dist/meshcore_dashboard.zip "dist/meshcore-dashboard-$version.zip" dist/checksums.txt --target "$GITHUB_SHA" --title "MeshCore Dashboard $version" --notes-file docs/RELEASE-NOTES.md --latest
+          fi

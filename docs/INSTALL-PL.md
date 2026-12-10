@@ -1,13 +1,17 @@
-# Instalacja i sprawdzenie wersji beta
+# Instalacja i sprawdzenie MeshCore Dashboard 1.7.0
 
 1. `meshcore-ha` musi już działać z companionem. Dla kilku urządzeń dodaj kilka wpisów integracji MeshCore: USB, Bluetooth albo TCP dla Wi-Fi.
-2. HACS → trzy kropki → **Niestandardowe repozytoria** → `https://github.com/Jabol86/meshcore-dashboard` → typ **Integracja**.
+2. Wbudowany Marketplace: **Ustawienia → Marketplace → Dodaj z linku** → `https://github.com/Jabol86/meshcore-dashboard`. Połącz GitHub, jeżeli pojawi się taki krok. Repozytorium trzeba dodać linkiem — nie jest jeszcze w domyślnym katalogu. W starszym HA z HACS: trzy kropki → **Niestandardowe repozytoria**, ten sam adres, typ **Integracja**.
 3. Pobierz MeshCore Dashboard i zrestartuj HA.
 4. Ustawienia → Urządzenia i usługi → Dodaj integrację → **MeshCore Dashboard**.
 5. Wybierz widoczne companiony lub zostaw puste dla wszystkich obecnych i przyszłych. Ustaw retencję i limit archiwum. Zakończ konfigurację.
 6. Otwórz MeshCore w menu. Adres nowego panelu: `/meshcore-dashboard`.
 
 Nie dodawaj nowego `panel_custom`, zasobu Lovelace ani pakietu historii YAML.
+
+## Paczka do pobrania
+
+[Wydanie 1.7.0](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.0) zawiera paczkę Marketplace `meshcore_dashboard.zip` oraz paczkę ręczną `meshcore-dashboard-1.7.0.zip`. Do instalacji ręcznej skopiuj katalog `custom_components/meshcore_dashboard` z drugiej paczki do `/config/custom_components/`, uruchom HA ponownie i dodaj integrację. Plik `checksums.txt` zawiera sumy SHA-256.
 
 ## Przejście ze starej wersji
 
@@ -23,7 +27,7 @@ Najpierw sprawdź nowy panel. Następnie usuń stary wpis MeshCore z `panel_cust
 - Dodanie/usunięcie kanału testuj na świadomie wybranym slocie. Zastąpienie istniejącego slotu wymaga potwierdzenia.
 - Sprawdź telefon i komputer oraz konto użytkownika bez uprawnień administratora.
 
-Wersja beta została sprawdzona testami kontraktów i atrapą API. Test fizycznych połączeń oraz uruchomienia w Twoim HA pozostaje etapem instalacji.
+Wydanie zostało sprawdzone testami kontraktów i atrapą API. Test fizycznych połączeń oraz uruchomienia w Twoim HA pozostaje etapem instalacji.
 
 ## Prywatny bot
 

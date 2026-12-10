@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0b1",
+  "version": "1.7.0",
   "python_contract_tests": 12,
   "javascript_model_tests": 20,
   "browser_scenarios": 12,

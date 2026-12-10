@@ -1,10 +1,10 @@
 # MeshCore Dashboard for Home Assistant
 
-**HACS custom integration · 1.7.0 beta 1 · MIT**
+**Home Assistant Marketplace / HACS integration · 1.7.0 · MIT**
 
 A sidebar dashboard for MeshCore networks using one or more companions connected through **USB, Bluetooth (BLE), or Wi-Fi/TCP**. Radio connections are managed by [meshcore-ha](https://github.com/meshcore-dev/meshcore-ha); this integration adds the dashboard and a local message archive.
 
-The dashboard currently uses Polish labels. Setup and integration options are available in English and Polish. This is a beta: contract/unit tests and browser tests do not replace a trial on a real Home Assistant installation and radio.
+The dashboard currently uses Polish labels. Setup and integration options are available in English and Polish. Contract/unit tests and browser tests do not replace a trial on a real Home Assistant installation and radio.
 
 ## Features
 
@@ -19,24 +19,34 @@ The dashboard currently uses Polish labels. Setup and integration options are av
 ## Requirements
 
 - Home Assistant 2025.6.0 or newer.
-- HACS and a configured [meshcore-ha 3.x](https://github.com/meshcore-dev/meshcore-ha) installation.
+- Marketplace (HA 2026.11+), or HACS on older supported versions, and a configured [meshcore-ha 3.x](https://github.com/meshcore-dev/meshcore-ha) installation.
 - At least one companion with compatible MeshCore companion firmware.
 - USB/BLE/TCP connectivity as supported by meshcore-ha. A BLE proxy does not replace a local Bluetooth adapter for PIN pairing; see its [installation guide](https://github.com/meshcore-dev/meshcore-ha/blob/main/docs/docs/installation.md).
 
 MeshCore Dashboard does not open a second connection to the radio. Do not configure the same radio twice. Different companions should each have their own MeshCore integration entry.
 
-## Install through HACS
+## Install through the built-in Marketplace
 
-1. In HACS, open **⋮ → Custom repositories**.
-2. Add `https://github.com/Jabol86/meshcore-dashboard`, category **Integration**.
-3. Download **MeshCore Dashboard** and restart Home Assistant.
+1. Open **Settings → Marketplace → Add from link**.
+2. Paste `https://github.com/Jabol86/meshcore-dashboard`. Connect GitHub if prompted.
+3. Install **MeshCore Dashboard** and restart Home Assistant.
 4. Open **Settings → Devices & services → Add integration → MeshCore Dashboard**.
-5. Choose the companion entries to show, or leave the list empty for all devices. Choose archive settings and finish.
+5. Choose companion entries, or leave the list empty for all devices. Choose archive settings and finish.
 6. Open **MeshCore** in the sidebar: `/meshcore-dashboard`.
 
-No `panel_custom`, Lovelace resource or archive automation YAML is required. This repository is a custom HACS repository; it is not claimed to be listed in the default HACS catalogue.
+This is a custom repository, not a listing in the default Marketplace catalogue. Add it by its repository link first. See the [Marketplace guide](https://www.home-assistant.io/integrations/marketplace/).
 
-Manual alternative: copy `custom_components/meshcore_dashboard` into `/config/custom_components/meshcore_dashboard`, restart HA, then add the integration through Settings.
+On older HA versions with HACS: **HACS → ⋮ → Custom repositories**, add the same URL with category **Integration**, then download and restart HA.
+
+No `panel_custom`, Lovelace resource or archive automation YAML is required.
+
+### Downloadable packages
+
+Get [release 1.7.0](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.0):
+
+- `meshcore_dashboard.zip` is downloaded automatically by Marketplace/HACS. Component files are at the archive root.
+- [meshcore-dashboard-1.7.0.zip](https://github.com/Jabol86/meshcore-dashboard/releases/download/1.7.0/meshcore-dashboard-1.7.0.zip) is for manual installation. Copy its `custom_components/meshcore_dashboard` folder into `/config/custom_components/`, restart HA and add the integration.
+- `checksums.txt` contains SHA-256 checksums for both archives.
 
 ## Adding USB, BLE or Wi-Fi companions
 
@@ -74,9 +84,9 @@ Browser favorites and local messages use the same per-user/per-companion storage
 
 ## Updates and removal
 
-Download updates through HACS, restart HA and reload the browser. **Odśwież panel** reloads frontend modules/styles; it cannot reload Python backend changes. Integration option changes reload the integration automatically.
+Download updates through Marketplace or HACS, restart HA and reload the browser. **Odśwież panel** reloads frontend modules/styles; it cannot reload Python backend changes. Integration option changes reload the integration automatically.
 
-Remove the integration in **Settings → Devices & services** to remove its sidebar panel and archive. HACS removal then removes the component files. Local browser favorites/messages remain until cleared locally.
+Remove the integration in **Settings → Devices & services** to remove its sidebar panel and archive. Marketplace/HACS removal then removes the component files. Local browser favorites/messages remain until cleared locally.
 
 ## Private consumers
 
@@ -93,7 +103,7 @@ npm test
 npm run test:browser
 ```
 
-Python tests use explicit Home Assistant contract doubles; they do not boot HA. Browser tests use a marked mock HA fixture and never connect to a real radio. Run the [installation checklist](docs/INSTALL-PL.md) on a test HA before treating the beta as production-ready.
+Python tests use explicit Home Assistant contract doubles; they do not boot HA. Browser tests use a marked mock HA fixture and never connect to a real radio. Run the [installation checklist](docs/INSTALL-PL.md) on a test HA before relying on the integration in production.
 
 The UI is migrated from the manually installed v1.6 dashboard. MeshCore protocol/reference projects are linked for interoperability; their integrations and SDK are not vendored here.
 
