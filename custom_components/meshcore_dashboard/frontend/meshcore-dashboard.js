@@ -43,7 +43,7 @@ export class MeshcoreDashboard extends HTMLElement {
  openCompanions(){const all=entries(this.rows,this.devices);this.html('#companion-list',all.map(item=>{const state=this._hass.states[metricEntity(this.rows,item.id,'node_status')];return '<div><b>'+esc(item.name)+'</b><small>'+esc(state?.state||'Stan nieznany')+'</small><code>'+esc(item.id)+'</code></div>';}).join('')||'<p>Brak skonfigurowanych companionów.</p>');this.$('#companions-dialog').showModal();}
  bindCompanions(){this.$('#companions-close').onclick=()=>this.$('#companions-dialog').close();this.$('#companion-add').onclick=()=>this.navigateIntegration('meshcore');this.$('#dashboard-options').onclick=()=>this.navigateIntegration('meshcore_dashboard');for(const id of ['companion-add','dashboard-options'])this.$('#'+id).disabled=!this._hass?.user?.is_admin;}
  async clearServerHistory(){if(!this._hass?.user?.is_admin||this.busy||!this.entry)return;if(!this.$('#archive-clear-confirm').checked){this.text('#chat-manage-status','Potwierdź usunięcie archiwum tego companiona.');return;}const entry=this.entry;this.busy=true;this.updateNotice();try{await this._hass.callWS({type:'meshcore_dashboard/clear_history',entry_id:entry});this.messages=this.messages.filter(d=>d.entry_id!==entry);this.persistArchive();this.history=[];this.renderMessages();this.text('#chat-manage-status','Usunięto archiwum i lokalną kopię wiadomości tego companiona.');}catch(e){this.text('#chat-manage-status','Archiwum: '+e.message);}finally{this.busy=false;this.updateNotice();}}
- constructor(){super();this.attachShadow({mode:'open'});this.rows=[];this.devices=[];this.contacts=[];this.channels=[];this.messages=[];this.rfTextPackets=[];this.directReceptionTimer=0;this.pendingDirectReceptions=[];this.transmissions=new Map();this.history=[];this.unsubs=[];this.epoch=0;this.historyToken=0;this.chartToken=0;this.dataRequest=0;this.drafts=new Map();this.logs=new Map();this.replies=new Map();this.results=new Map();this.target='';this.rpt='';}
+ constructor(){super();this.attachShadow({mode:'open'});this.rows=[];this.devices=[];this.contacts=[];this.channels=[];this.messages=[];this.rfTextPackets=[];this.directReceptionTimer=0;this.pendingDirectReceptions=[];this.transmissions=new Map();this.history=[];this.unsubs=[];this.epoch=0;this.historyToken=0;this.chartToken=0;this.dataRequest=0;this.drafts=new Map();this.channelScopes=new Map();this.logs=new Map();this.replies=new Map();this.results=new Map();this.target='';this.rpt='';}
  $(selector){return this.shadowRoot.querySelector(selector);}
  all(selector){return this.shadowRoot.querySelectorAll(selector);}
  setConfig(config){
@@ -61,8 +61,8 @@ export class MeshcoreDashboard extends HTMLElement {
  disconnectedCallback(){window.removeEventListener('pagehide',this.flushArchive);document.removeEventListener('visibilitychange',this.resumeMesh);this.motionQuery?.removeEventListener('change',this.resumeMesh);window.removeEventListener('resize',this.measureViewport);window.visualViewport?.removeEventListener('resize',this.measureViewport);this.saveDraft();this.networkMap?.destroy();this.mapRequest=(this.mapRequest||0)+1;this.visualObserver?.disconnect();cancelAnimationFrame(this.meshFrame);this.meshFrame=0;this.stop();}
  getCardSize(){return 12;}
  setLoading(loading,message=''){this.panelReloading=loading;if(message)this.notice=message;if(!loading){this.all('button,select').forEach(button=>button.disabled=false);this.update();}else this.updateNotice();}
- exportState(){this.saveDraft();return {heardPeers:this.heardPeers,peerIndex:this.peerIndex,view:this.config.view,neighborScans:this.neighborScans,peopleScan:this.peopleScan,neighbors:this.neighbors,channelOnlyFavorites:this.channelOnlyFavorites,contactListType:this.contactListType,chartHours:this.chartHours,onlyFavorites:this.onlyFavorites,traces:this.traces,rptPane:this.rptPane,targets:{...this.targets},entry:this.entry,target:this.target,rpt:this.rpt,drafts:new Map(this.drafts),messages:[...this.messages],transmissions:new Map(this.transmissions),logs:new Map(this.logs),replies:new Map(this.replies),results:new Map(this.results)};}
- restoreState(state){if(!state)return;if(this.config.panel_mode&&titles[state.view])this.config.view=state.view;for(const key of ['neighborScans','peopleScan','neighbors','channelOnlyFavorites','contactListType','heardPeers','peerIndex','chartHours','onlyFavorites','traces','rptPane','targets','entry','target','rpt','drafts','messages','transmissions','logs','replies','results'])if(state[key]!==undefined)this[key]=state[key];this.render();}
+ exportState(){this.saveDraft();return {heardPeers:this.heardPeers,peerIndex:this.peerIndex,view:this.config.view,neighborScans:this.neighborScans,peopleScan:this.peopleScan,neighbors:this.neighbors,channelOnlyFavorites:this.channelOnlyFavorites,contactListType:this.contactListType,chartHours:this.chartHours,onlyFavorites:this.onlyFavorites,traces:this.traces,rptPane:this.rptPane,targets:{...this.targets},entry:this.entry,target:this.target,rpt:this.rpt,drafts:new Map(this.drafts),channelScopes:new Map(this.channelScopes),messages:[...this.messages],transmissions:new Map(this.transmissions),logs:new Map(this.logs),replies:new Map(this.replies),results:new Map(this.results)};}
+ restoreState(state){if(!state)return;if(this.config.panel_mode&&titles[state.view])this.config.view=state.view;for(const key of ['neighborScans','peopleScan','neighbors','channelOnlyFavorites','contactListType','heardPeers','peerIndex','chartHours','onlyFavorites','traces','rptPane','targets','entry','target','rpt','drafts','channelScopes','messages','transmissions','logs','replies','results'])if(state[key]!==undefined)this[key]=state[key];this.render();}
  switchView(view){if(!titles[view]||view===this.config.view||this.panelReloading)return;this.saveDraft();this.targets={...this.targets,[this.mode()]:this.target};this.config={...this.config,view};this.target=this.targets[this.mode()]||'';this.history=[];this.historyToken++;this.chartToken++;this.chartData=null;if(!this.busy&&!this.sending)this.notice='';this.render();this.loadHistory();this.loadChart();}
  stop(){clearTimeout(this.feedbackTimer);if(this.entry&&this.restoredArchive===this.archiveKey())this.persistArchive();clearTimeout(this.archiveTimer);clearInterval(this.discoveryTicker);this.discoveryTicker=null;for(const timer of this.collectionTimers?.values()||[])clearTimeout(timer);this.collectionTimers?.clear();clearInterval(this.peerTimer);clearTimeout(this.scanTimer);clearTimeout(this.toastTimer);clearTimeout(this.chartTimer);this.toast=null;this.scan=null;this.traceTask?.cancel();cancelAnimationFrame(this.stateFrame);cancelAnimationFrame(this.messageFrame);clearTimeout(this.registryTimer);clearTimeout(this.directReceptionTimer);this.directReceptionTimer=0;this.rfTextPackets=[];this.pendingDirectReceptions=[];this.stateFrame=0;this.messageFrame=0;this.epoch++;this.dataRequest++;this.dataLoading=false;this.started=false;this.eventsReady=false;for(const unsub of this.unsubs.splice(0))unsub();this.connection=null;}
  entries(){if(this.entriesRows!==this.rows||this.entriesDevices!==this.devices){this.entriesRows=this.rows;this.entriesDevices=this.devices;this.entryList=entries(this.rows,this.devices).filter(e=>!this.config.companion_ids?.length||this.config.companion_ids.includes(e.id));}return this.entryList;}
@@ -233,10 +233,39 @@ export class MeshcoreDashboard extends HTMLElement {
   if(pulse){const center=nodes.reduce((best,p,i)=>Math.hypot(p[0]-width*.5,p[1]-height*.5)<Math.hypot(nodes[best][0]-width*.5,nodes[best][1]-height*.5)?i:best,0),a=nodes[center],color=pulse.direction==='tx'?'177,228,162':ink;for(const to of adjacency[center]){const b=nodes[to],t=pulse.direction==='tx'?pulse.progress:1-pulse.progress;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);ctx.strokeStyle=`rgba(${color},${1-pulse.progress})`;ctx.lineWidth=2.5;ctx.stroke();}}
 
  }
+ channelScopeKey(){
+  const target=this.channels.find(channel=>channel.id===this.target);
+  if(!this.entry||!target)return '';
+  return 'meshcore:channel-scope:v1:'+JSON.stringify([this._hass?.user?.id||'local',this.entry,target.id,target.name]);
+ }
+ updateChannelScope(){
+  const input=this.$('#channel-scope');if(!input)return;
+  const key=this.channelScopeKey();
+  if(input.scopeKey!==key){
+   input.scopeKey=key;input.setCustomValidity('');
+   let value=this.channelScopes.get(key)||'';
+   if(key&&!this.channelScopes.has(key)){
+    try{value=model.channelScope(localStorage.getItem(key)||'');}catch{}
+   }
+   input.value=value;
+  }
+  input.disabled=!key||this.sending||this.panelReloading;
+  this.$('#scope-note').hidden=!input.value.trim();
+ }
+ saveChannelScope(){
+  const input=this.$('#channel-scope');if(!input?.scopeKey)return;
+  try{
+   const scope=model.channelScope(input.value);
+   input.setCustomValidity('');
+   this.channelScopes.set(input.scopeKey,scope);
+   try{if(scope)localStorage.setItem(input.scopeKey,scope);else localStorage.removeItem(input.scopeKey);}catch{}
+  }catch(error){input.setCustomValidity(error.message);}
+  this.$('#scope-note').hidden=!input.value.trim();
+ }
  async send(){
   if(this.sending||this.panelReloading||!this.eventsReady)return;const input=this.$('#draft');
   try{
-   const call=sendData(this.entry,this.mode(),this.target,input.value,this.options());
+   const call=sendData(this.entry,this.mode(),this.target,input.value,this.options(),this.$('#channel-scope')?.value);
    const pending={entry:this.entry,mode:this.mode(),target:this.target,message:call.data.message,key:this.draftKey()};this.pending=pending;this.sending=true;this.notice='Przekazywanie do radia…';this.updateNotice();
    await this._hass.callService('meshcore',call.service,call.data);
    if(pending.accepted&&!pending.failed){this.drafts.delete(pending.key);if(pending.key===this.draftKey()&&input.value.trim()===pending.message)input.value='';}
@@ -304,6 +333,7 @@ export class MeshcoreDashboard extends HTMLElement {
   if(this.$('#search'))this.$('#search').oninput=()=>this.renderTargets();if(this.$('#contact-list-type'))this.$('#contact-list-type').value=this.contactListType||'1';
   this.all('[data-companion]').forEach(button=>button.onclick=()=>this.sendCompanionAdvert(button.dataset.companion==='flood'));this.bindMetricChoices();this.bindNetworkMap();this.resumeDiscoveryTimer();this.bindNotifications();this.bindCompanionOptions();this.bindChatTools();this.bindDismiss();
   this.all('[data-chart-hours]').forEach(button=>button.onclick=()=>{this.chartHours=Number(button.dataset.chartHours);this.renderChart();});
+  const scope=this.$('#channel-scope');if(scope)scope.oninput=()=>this.saveChannelScope();
   if(this.$('#draft')){const input=this.$('#draft');input.value=this.drafts.get(this.draftKey())||'';input.oninput=()=>{this.saveDraft();this.updateBytes();};input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();this.$('#compose').requestSubmit();}};this.$('#compose').onsubmit=e=>{e.preventDefault();this.send();};this.$('#history-refresh').onclick=async()=>{await this.refreshRegistry();this.loadHistory();};}
   if(this.config.view==='rpt')this.bindRPT();if(this.$('#chart-refresh'))this.$('#chart-refresh').onclick=()=>this.loadChart();this.update();this.renderMessages();this.renderChart();
  }
@@ -440,7 +470,7 @@ export class MeshcoreDashboard extends HTMLElement {
   if(this.config.view==='rpt')this.updateRPT();this.bindEntities();this.updateNotice();this.stateChanged();
  }
  updateNotice(){
-  this.updateManagementButtons();this.updateNotifications();this.updateCompanionOptions();const n=this.$('#notice');if(n){this.text(n,this.notice||'');n.hidden=!this.notice;}
+  this.updateChannelScope();this.updateManagementButtons();this.updateNotifications();this.updateCompanionOptions();const n=this.$('#notice');if(n){this.text(n,this.notice||'');n.hidden=!this.notice;}
   const send=this.$('#send');if(send){send.disabled=!!this.sending||!this.entry||!this.eventsReady||!this.options().some(x=>x.id===this.target);this.html(send,this.sending?'Wysyłanie…':`${icon('mdi:send')} Wyślij`);}
   const companion=this.$('#companion');if(companion)companion.disabled=!!this.config?.entry_id||!!this.busy||!!this.sending||!!this.dataLoading;
   this.all('.target,#target-picker,[data-view]').forEach(b=>b.disabled=!!this.panelReloading);

@@ -66,6 +66,10 @@ The **Mapa** button opens the selected repeater and its located neighbors on a g
 
 Trace inputs show automatic name/key suggestions with keyboard support. The manual editor accepts the complete repeater sequence, displays names and optionally mirrors the route for the return. Enter sends chat messages; Shift+Enter adds a newline. The header honeycomb animation is decorative; signals travel along hexagon edges and TX/RX events add activity pulses. MeshCore HA receives the raw trace path as a continuous HEX token and converts it to bytes before invoking the SDK.
 
+## Channel region
+
+In **Kanały**, choose a channel and enter its region in the **Region** field below the message. The preference is saved in this browser per HA user, companion and channel. Clear the field to use the radio default. If the companion refuses the requested scope, meshcore-ha may send outside that region.
+
 ## Archive
 
 Archiving is configurable during setup and in integration options:

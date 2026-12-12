@@ -36,11 +36,20 @@ export const messageKey=d=>`${d.entry_id||''}/${d.send_id?'tx:'+d.send_id:d.enti
 export function upsert(list,d){const key=messageKey(d),i=list.findIndex(m=>messageKey(m)===key);const data=d.progressive===false&&d.collecting===undefined?{...d,collecting:false}:d;return i<0?[...list,{...data}].slice(-300):list.map((m,n)=>n===i?{...m,...data}:m);}
 export function matches(d,mode,target){return !!target&&d.message_type===mode&&(mode==='channel'?String(d.channel_idx)===target:String(d.pubkey_prefix||d.contact_public_key||'').toLowerCase().startsWith(target.toLowerCase()));}
 export function delivery(d){if(!d.outgoing)return 'Odebrano';if(d.message_type==='direct')return d.ack_received?'Dostarczono · ACK':d.progressive?'Radio przyjęło · oczekiwanie na ACK':'Brak potwierdzenia ACK';if(d.observation_expired||((d.collecting||d.progressive)&&Date.now()-epochSeconds(d.timestamp)*1000>60000))return 'Nadano · brak końcowego raportu RX';if(d.repeats_observable===false)return 'Nadano · powtórzenia nieobserwowalne';const count=Math.max(d.rx_log_data?.length||0,Number(d.repeater_count)||0);if(d.repeater_count==null&&!Array.isArray(d.rx_log_data)&&!d.collecting&&!d.progressive)return 'Nadano · brak danych o kopiach RX';return count?`Nadano · usłyszano ${count} ${count===1?'kopię':'kopii'} RX${d.collecting||d.progressive?' · nasłuch':''}`:d.collecting||d.progressive?'Nadano · nasłuch retransmisji…':'Nadano · nie usłyszano kopii RX';}
-export function sendData(entry,mode,target,message,options){
+export function channelScope(value=''){
+ const scope=value.trim().replace(/^#/,'');
+ if(!value.trim())return '';
+ if(!/^[a-z0-9-]+$/i.test(scope)||scope==='0'||scope==='None'){
+  throw Error('Wpisz nazwę regionu używając liter, cyfr i myślników, np. pl-mz.');
+ }
+ return scope;
+}
+export function sendData(entry,mode,target,message,options,region=''){
  if(!entry||!['channel','direct'].includes(mode)||!options.some(x=>x.id===target))throw Error('Wybierz dostępnego odbiorcę i companiona.');
  const text=message.trim();if(!text)throw Error('Wpisz wiadomość.');
  if(mode==='direct'&&new TextEncoder().encode(text).length>160)throw Error('Wiadomość prywatna przekracza 160 bajtów UTF-8.');
- return {service:mode==='channel'?'send_channel_message':'send_message',data:{entry_id:entry,message:text,...(mode==='channel'?{channel_idx:Number(target),truncate:false}:{pubkey_prefix:target})}};
+ const scope=mode==='channel'?channelScope(region):'';
+ return {service:mode==='channel'?'send_channel_message':'send_message',data:{entry_id:entry,message:text,...(mode==='channel'?{channel_idx:Number(target),truncate:false,...(scope?{scope}:{})}:{pubkey_prefix:target})}};
 }
 export function format(state){if(!state||['unknown','unavailable',''].includes(state.state))return '—';if(state.attributes?.human_readable)return state.attributes.human_readable;const n=Number(state.state),u=state.attributes?.unit_of_measurement;return `${Number.isFinite(n)?new Intl.NumberFormat('pl-PL',{maximumFractionDigits:['MHz','V'].includes(u)?3:2}).format(n):state.state}${u?' '+u:''}`;}
 export function command(action,key,value=''){
