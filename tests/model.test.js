@@ -65,3 +65,13 @@ test('signal quality uses clear labels and preserves missing measurements',()=>{
  assert.equal(radioQuality('last_snr',{state:null}),null);
  assert.equal(radioQuality('last_rssi',{state:-70}).tone,'green');
 });
+
+test('channel regions scope one send while leaving DM and defaults unchanged',()=>{
+ const channels=[{id:'0'}];
+ assert.equal(sendData('A','channel','0','hi',channels,' #pl-mz ').data.scope,'pl-mz');
+ assert.equal('scope' in sendData('A','channel','0','hi',channels,'').data,false);
+ assert.equal('scope' in sendData('A','direct','0','hi',channels,'pl-mz').data,false);
+ for(const invalid of ['#','*','0','None','pl mz']){
+  assert.throws(()=>sendData('A','channel','0','hi',channels,invalid),/nazwę regionu/);
+ }
+});

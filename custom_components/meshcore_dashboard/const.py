@@ -1,7 +1,7 @@
 """Constants for MeshCore Dashboard."""
 
 DOMAIN = "meshcore_dashboard"
-VERSION = "1.7.6"
+VERSION = "1.7.7"
 PANEL_PATH = "meshcore-dashboard"
 STATIC_URL = "/meshcore_dashboard_static"
 STORAGE_KEY = "meshcore_dashboard.messages"
