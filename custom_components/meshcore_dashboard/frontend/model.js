@@ -1,4 +1,4 @@
-export const VERSION='1.7.7';
+export const VERSION='1.7.8';
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],
  ['battery_percentage','Bateria','amber','mdi:battery'],['last_rssi','Ostatni RSSI','blue','mdi:signal'],
@@ -36,6 +36,20 @@ export const messageKey=d=>`${d.entry_id||''}/${d.send_id?'tx:'+d.send_id:d.enti
 export function upsert(list,d){const key=messageKey(d),i=list.findIndex(m=>messageKey(m)===key);const data=d.progressive===false&&d.collecting===undefined?{...d,collecting:false}:d;return i<0?[...list,{...data}].slice(-300):list.map((m,n)=>n===i?{...m,...data}:m);}
 export function matches(d,mode,target){return !!target&&d.message_type===mode&&(mode==='channel'?String(d.channel_idx)===target:String(d.pubkey_prefix||d.contact_public_key||'').toLowerCase().startsWith(target.toLowerCase()));}
 export function delivery(d){if(!d.outgoing)return 'Odebrano';if(d.message_type==='direct')return d.ack_received?'Dostarczono · ACK':d.progressive?'Radio przyjęło · oczekiwanie na ACK':'Brak potwierdzenia ACK';if(d.observation_expired||((d.collecting||d.progressive)&&Date.now()-epochSeconds(d.timestamp)*1000>60000))return 'Nadano · brak końcowego raportu RX';if(d.repeats_observable===false)return 'Nadano · powtórzenia nieobserwowalne';const count=Math.max(d.rx_log_data?.length||0,Number(d.repeater_count)||0);if(d.repeater_count==null&&!Array.isArray(d.rx_log_data)&&!d.collecting&&!d.progressive)return 'Nadano · brak danych o kopiach RX';return count?`Nadano · usłyszano ${count} ${count===1?'kopię':'kopii'} RX${d.collecting||d.progressive?' · nasłuch':''}`:d.collecting||d.progressive?'Nadano · nasłuch retransmisji…':'Nadano · nie usłyszano kopii RX';}
+// https://meshcorepolska.org/dokumentacja/meshcore/regionalizacja-wiadomosci
+export const CHANNEL_REGIONS={
+ 'Polska i województwa':[
+  ['pl','Polska'],['pl-ds','Dolnośląskie'],['pl-kp','Kujawsko-pomorskie'],
+  ['pl-lu','Lubelskie'],['pl-lb','Lubuskie'],['pl-ld','Łódzkie'],['pl-ma','Małopolskie'],
+  ['pl-mz','Mazowieckie'],['pl-op','Opolskie'],['pl-pk','Podkarpackie'],
+  ['pl-pd','Podlaskie'],['pl-pm','Pomorskie'],['pl-sl','Śląskie'],['pl-sk','Świętokrzyskie'],
+  ['pl-wn','Warmińsko-mazurskie'],['wlkp','Wielkopolskie'],['pl-zp','Zachodniopomorskie'],
+ ],
+ 'Regiony lokalne':[
+  ['bzg','Bydgoszcz'],['ldz','Łódź'],['rze','Rzeszów'],['gdn','Trójmiasto'],
+  ['waw','Warszawa'],['wro','Wrocław'],['zachod','Zachód Polski'],['zgora','Zielona Góra'],
+ ],
+};
 export function channelScope(value=''){
  const scope=value.trim().replace(/^#/,'');
  if(!value.trim())return '';

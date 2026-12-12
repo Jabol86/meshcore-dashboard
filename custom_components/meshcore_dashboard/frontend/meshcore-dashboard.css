@@ -264,8 +264,12 @@ button[data-loading]{outline:1px solid var(--blue);opacity:.8}
 @media(max-width:759px){.trace-picker{grid-template-columns:minmax(0,1fr)}.trace-hop-chip{flex-wrap:wrap}.metric-choice-head,.metric-choice-row{grid-template-columns:minmax(0,1fr) 40px 40px;font-size:11px}.summary{max-height:140px}}
 
 .compose-scope{min-width:0}
-.compose-scope label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}
-.compose-scope input{width:min(145px,100%);min-width:0;min-height:28px;padding:4px 7px;font-size:12px}
+.scope-controls{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.scope-controls label{color:var(--muted);font-size:11px}
+.scope-controls select,.scope-controls input{min-width:0;min-height:28px;padding:4px 7px;font-size:12px}
+.scope-controls select{max-width:100%}
+.scope-controls input{width:min(130px,100%)}
+.compose-scope #scope-prompt{color:var(--muted)}
 .compose-scope small{display:block;max-width:none;margin-top:3px;color:var(--amber)}
 .compose-footer:has(.compose-scope){align-items:center}
 .compose-footer:has(.compose-scope) #send{flex-shrink:0}

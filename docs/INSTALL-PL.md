@@ -1,4 +1,4 @@
-# Instalacja i sprawdzenie MeshCore Dashboard 1.7.7
+# Instalacja i sprawdzenie MeshCore Dashboard 1.7.8
 
 1. `meshcore-ha` musi już działać z companionem. Dla kilku urządzeń dodaj kilka wpisów integracji MeshCore: USB, Bluetooth albo TCP dla Wi-Fi.
 2. Wbudowany Marketplace: **Ustawienia → Marketplace → Dodaj z linku** → `https://github.com/Jabol86/meshcore-dashboard`. Połącz GitHub, jeżeli pojawi się taki krok. Repozytorium trzeba dodać linkiem — nie jest jeszcze w domyślnym katalogu. W starszym HA z HACS: trzy kropki → **Niestandardowe repozytoria**, ten sam adres, typ **Integracja**.
@@ -11,7 +11,7 @@ Nie dodawaj nowego `panel_custom`, zasobu Lovelace ani pakietu historii YAML.
 
 ## Paczka do pobrania
 
-[Wydanie 1.7.7](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.7) zawiera paczkę Marketplace `meshcore_dashboard.zip` oraz paczkę ręczną `meshcore-dashboard-1.7.7.zip`. Do instalacji ręcznej skopiuj katalog `custom_components/meshcore_dashboard` z drugiej paczki do `/config/custom_components/`, uruchom HA ponownie i dodaj integrację. Plik `checksums.txt` zawiera sumy SHA-256.
+[Wydanie 1.7.8](https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.8) zawiera paczkę Marketplace `meshcore_dashboard.zip` oraz paczkę ręczną `meshcore-dashboard-1.7.8.zip`. Do instalacji ręcznej skopiuj katalog `custom_components/meshcore_dashboard` z drugiej paczki do `/config/custom_components/`, uruchom HA ponownie i dodaj integrację. Plik `checksums.txt` zawiera sumy SHA-256.
 
 ## Przejście ze starej wersji
 
@@ -22,7 +22,7 @@ Najpierw sprawdź nowy panel. Następnie usuń stary wpis MeshCore z `panel_cust
 - Potwierdź nazwy i stany companionów; wybierz co najmniej dwa różne urządzenia, jeżeli je masz.
 - Sprawdź listy kanałów i kontaktów oraz liczniki radia. Statystyki mogą wymagać Self Diagnostics w meshcore-ha.
 - Wyślij krótką wiadomość do własnego drugiego radia i sprawdź odbiór oraz ACK dla DM.
-- W zakładce **Kanały** wpisz region w polu pod wiadomością. Wyczyść pole, aby wrócić do ustawienia radia.
+- W zakładce **Kanały** wybierz kanał, rozwiń **Region** i wybierz gotowy region albo **Własny region…**, aby wpisać nazwę. Aby wrócić do ustawienia radia, wybierz **Domyślny radia**.
 - Zamknij panel, odbierz nową wiadomość, otwórz go ponownie i sprawdź archiwum. Powtórz po restarcie HA.
 - Sprawdź wpisy RPT i pojedyncze zapytanie do własnego RPT. Operacje wymagają odpowiednich uprawnień i zgodnego firmware.
 - Dodanie/usunięcie kanału testuj na świadomie wybranym slocie. Zastąpienie istniejącego slotu wymaga potwierdzenia.

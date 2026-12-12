@@ -240,7 +240,7 @@ export class MeshcoreDashboard extends HTMLElement {
  }
  updateChannelScope(){
   const input=this.$('#channel-scope');if(!input)return;
-  const key=this.channelScopeKey();
+  const mode=this.$('#channel-scope-mode'),key=this.channelScopeKey();
   if(input.scopeKey!==key){
    input.scopeKey=key;input.setCustomValidity('');
    let value=this.channelScopes.get(key)||'';
@@ -248,24 +248,40 @@ export class MeshcoreDashboard extends HTMLElement {
     try{value=model.channelScope(localStorage.getItem(key)||'');}catch{}
    }
    input.value=value;
+   const preset=[...mode.options].some(option=>option.value==='preset:'+value);
+   mode.value=preset?'preset:'+value:value?'custom':'default';
   }
-  input.disabled=!key||this.sending||this.panelReloading;
-  this.$('#scope-note').hidden=!input.value.trim();
+  const custom=mode.value==='custom';
+  this.$('#scope-prompt').hidden=!!key;
+  this.$('.scope-controls').hidden=!key;
+  mode.disabled=!key||this.sending||this.panelReloading;
+  input.hidden=!custom;
+  input.required=custom;
+  input.disabled=mode.disabled||!custom;
+  this.$('#scope-note').hidden=!key||mode.value==='default';
+ }
+ selectedChannelScope(){
+  const mode=this.$('#channel-scope-mode')?.value;
+  if(mode?.startsWith('preset:'))return model.channelScope(mode.slice(7));
+  if(mode!=='custom')return '';
+  const scope=model.channelScope(this.$('#channel-scope').value);
+  if(!scope)throw Error('Wpisz nazwę regionu.');
+  return scope;
  }
  saveChannelScope(){
   const input=this.$('#channel-scope');if(!input?.scopeKey)return;
   try{
-   const scope=model.channelScope(input.value);
+   const scope=this.selectedChannelScope();
    input.setCustomValidity('');
+   if(this.$('#channel-scope-mode').value!=='custom')input.value=scope;
    this.channelScopes.set(input.scopeKey,scope);
    try{if(scope)localStorage.setItem(input.scopeKey,scope);else localStorage.removeItem(input.scopeKey);}catch{}
   }catch(error){input.setCustomValidity(error.message);}
-  this.$('#scope-note').hidden=!input.value.trim();
  }
  async send(){
   if(this.sending||this.panelReloading||!this.eventsReady)return;const input=this.$('#draft');
   try{
-   const call=sendData(this.entry,this.mode(),this.target,input.value,this.options(),this.$('#channel-scope')?.value);
+   const call=sendData(this.entry,this.mode(),this.target,input.value,this.options(),this.selectedChannelScope());
    const pending={entry:this.entry,mode:this.mode(),target:this.target,message:call.data.message,key:this.draftKey()};this.pending=pending;this.sending=true;this.notice='Przekazywanie do radia…';this.updateNotice();
    await this._hass.callService('meshcore',call.service,call.data);
    if(pending.accepted&&!pending.failed){this.drafts.delete(pending.key);if(pending.key===this.draftKey()&&input.value.trim()===pending.message)input.value='';}
@@ -333,7 +349,15 @@ export class MeshcoreDashboard extends HTMLElement {
   if(this.$('#search'))this.$('#search').oninput=()=>this.renderTargets();if(this.$('#contact-list-type'))this.$('#contact-list-type').value=this.contactListType||'1';
   this.all('[data-companion]').forEach(button=>button.onclick=()=>this.sendCompanionAdvert(button.dataset.companion==='flood'));this.bindMetricChoices();this.bindNetworkMap();this.resumeDiscoveryTimer();this.bindNotifications();this.bindCompanionOptions();this.bindChatTools();this.bindDismiss();
   this.all('[data-chart-hours]').forEach(button=>button.onclick=()=>{this.chartHours=Number(button.dataset.chartHours);this.renderChart();});
-  const scope=this.$('#channel-scope');if(scope)scope.oninput=()=>this.saveChannelScope();
+  const scope=this.$('#channel-scope'),scopeMode=this.$('#channel-scope-mode');
+  if(scope){
+   scope.oninput=()=>this.saveChannelScope();
+   scopeMode.onchange=()=>{
+    this.updateChannelScope();
+    this.saveChannelScope();
+    if(!scope.hidden)scope.focus();
+   };
+  }
   if(this.$('#draft')){const input=this.$('#draft');input.value=this.drafts.get(this.draftKey())||'';input.oninput=()=>{this.saveDraft();this.updateBytes();};input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();this.$('#compose').requestSubmit();}};this.$('#compose').onsubmit=e=>{e.preventDefault();this.send();};this.$('#history-refresh').onclick=async()=>{await this.refreshRegistry();this.loadHistory();};}
   if(this.config.view==='rpt')this.bindRPT();if(this.$('#chart-refresh'))this.$('#chart-refresh').onclick=()=>this.loadChart();this.update();this.renderMessages();this.renderChart();
  }

@@ -1,13 +1,5 @@
-# MeshCore Dashboard 1.7.7
+# MeshCore Dashboard 1.7.8
 
-## Region nadawania na kanale
+Po wybraniu kanału w menu **Region** można wybrać gotową nazwę regionu Polski, województwa lub regionu lokalnego, np. `pl-mz` albo `waw`. **Własny region…** pozwala wpisać inną nazwę. Panel zachowuje ustawienie osobno dla każdego kanału. Własny region wymaga wpisania nazwy przed wysłaniem. Jeśli companion odrzuci region, meshcore-ha może nadać poza nim.
 
-- W zakładce **Kanały** wybierz kanał i wpisz nazwę w polu **Region**, np. `pl-mz`, jeśli tak nazywa się region skonfigurowany w sieci.
-- Panel zapamiętuje region w przeglądarce osobno dla każdego użytkownika HA, companiona i kanału. Wyczyść pole, aby użyć domyślnego ustawienia radia.
-- Jeśli companion odrzuci region, meshcore-ha może nadać wiadomość poza nim. Panel pokazuje tę informację przy polu.
-
-## Aktualizacja
-
-Pobierz wersję 1.7.7 w Marketplace lub HACS, zrestartuj Home Assistant i przeładuj przeglądarkę.
-
-Publikacja wymaga przejścia testów kontraktów Python, modelu JavaScript i struktury paczek ZIP. Test na docelowym radiu pozostaje do wykonania.
+Pobierz wersję 1.7.8 w Marketplace lub HACS, zrestartuj Home Assistant i przeładuj przeglądarkę.
