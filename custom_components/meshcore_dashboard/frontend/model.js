@@ -1,4 +1,4 @@
-export const VERSION='1.7.8';
+export const VERSION='1.7.9';
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],
  ['battery_percentage','Bateria','amber','mdi:battery'],['last_rssi','Ostatni RSSI','blue','mdi:signal'],

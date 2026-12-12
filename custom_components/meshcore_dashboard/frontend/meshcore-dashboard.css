@@ -273,3 +273,11 @@ button[data-loading]{outline:1px solid var(--blue);opacity:.8}
 .compose-scope small{display:block;max-width:none;margin-top:3px;color:var(--amber)}
 .compose-footer:has(.compose-scope){align-items:center}
 .compose-footer:has(.compose-scope) #send{flex-shrink:0}
+
+.scope-shortcuts{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.scope-shortcuts:empty{display:none}
+.scope-shortcut{max-width:100%;min-height:26px;padding:2px 6px;font-size:10px;overflow-wrap:anywhere}
+.scope-shortcut[aria-pressed=true]{color:var(--blue);border-color:var(--blue)}
+#channel-region-form{margin:12px 0;padding-top:10px;border-top:1px solid var(--border)}
+#channel-region-form input{width:100%;margin-bottom:6px}
+#channel-region-status{margin:5px 0 0}

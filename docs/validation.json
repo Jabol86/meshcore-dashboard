@@ -1,9 +1,9 @@
 {
-  "version": "1.7.8",
+  "version": "1.7.9",
   "python_contract_tests": 13,
   "javascript_model_tests": 35,
   "browser_scenarios": 2,
-  "browser_scope": "Region selection, per-channel persistence and send payload using mock HA in Edge at desktop and narrow viewport widths.",
+  "browser_scope": "Region management, shortcut buttons, persistence and send payload using mock HA in Edge at desktop and narrow viewport widths.",
   "python_scope": "Home Assistant API contract doubles; no real Home Assistant boot.",
   "physical_radio_tested": false,
   "home_assistant_installation_tested": false,

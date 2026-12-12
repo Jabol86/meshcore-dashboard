@@ -15,6 +15,12 @@ await page.fill('#draft','Preset channel message');await page.click('#send');awa
 assert.equal(await page.evaluate(()=>window.demo.calls.find(c=>c.data?.message==='Preset channel message')?.data.scope),'pl-mz');
 await page.locator('.target[data-id="2"]').click();assert.equal(await regionMode.inputValue(),'default');
 await page.locator('.target[data-id="1"]').click();assert.equal(await regionMode.inputValue(),'preset:pl-mz');
+await page.click('#chat-manage');
+await page.fill('#channel-region-setting','waw');await page.fill('#channel-region-shortcuts','pl-mz, region-test');
+await page.locator('#channel-region-form button[type="submit"]').click();await page.click('#chat-manage-close');
+assert.equal(await regionMode.inputValue(),'preset:waw');
+await page.locator('[data-scope="region-test"]').click();
+assert.equal(await regionMode.inputValue(),'custom');assert.equal(await regionInput.inputValue(),'region-test');
 await regionMode.selectOption('default');assert.equal(await regionInput.isVisible(),false);checks.push('scope editor persists per channel, requires valid custom value and can restore the radio default');
 await page.fill('#draft','Test channel message');await page.click('#send');await done();assert.equal(await page.inputValue('#draft'),'');await page.locator('[data-view="direct"]').click();await page.locator('.target[data-id="123456789abc"]').click();await page.fill('#draft','Test DM');await page.click('#send');await done();await page.waitForFunction(()=>window.panel.shadowRoot.querySelector('#messages').textContent.includes('ACK'));assert.match(await page.locator('#messages').innerText(),/ACK/);checks.push('channel sends and private ACKs retain the original meshcore-ha contract');
 await page.locator('[data-view="channels"]').click();await page.locator('.target[data-id="1"]').click();await page.click('#chat-manage');await page.click('#clear-server-history');assert.match(await page.locator('#chat-manage-status').innerText(),/Potwierdź/);assert.equal(await page.evaluate(()=>window.demo.archive.length),1);await page.check('#archive-clear-confirm');await page.click('#clear-server-history');await done();assert.equal(await page.evaluate(()=>window.demo.archive.length),0);await page.click('#chat-manage-close');checks.push('server archive clear requires explicit confirmation and scopes companion');

@@ -1,5 +1,6 @@
-# MeshCore Dashboard 1.7.8
+# MeshCore Dashboard 1.7.9
 
-Po wybraniu kanału w menu **Region** można wybrać gotową nazwę regionu Polski, województwa lub regionu lokalnego, np. `pl-mz` albo `waw`. **Własny region…** pozwala wpisać inną nazwę. Panel zachowuje ustawienie osobno dla każdego kanału. Własny region wymaga wpisania nazwy przed wysłaniem. Jeśli companion odrzuci region, meshcore-ha może nadać poza nim.
+- **Zarządzaj kanałami → Region i skróty** służy do ustawienia regionu wybranego kanału i maksymalnie sześciu skrótów dla companiona. Ustawienia są zapisywane lokalnie w przeglądarce.
+- Obok wyboru regionu pojawiają się przyciski skrótów. Kliknięcie zapisuje region dla wybranego kanału. Wybór **Domyślny radia** przywraca ustawienie radia.
 
-Pobierz wersję 1.7.8 w Marketplace lub HACS, zrestartuj Home Assistant i przeładuj przeglądarkę.
+Pobierz wersję 1.7.9 w Marketplace lub HACS, zrestartuj Home Assistant i przeładuj przeglądarkę.

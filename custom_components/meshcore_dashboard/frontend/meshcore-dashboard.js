@@ -28,10 +28,10 @@ export class MeshcoreDashboard extends HTMLElement {
  queueArchive(){clearTimeout(this.archiveTimer);this.archiveTimer=setTimeout(()=>this.persistArchive(),250);}
  channelFavorites(){const key=`meshcore:channel-favorites:v1:${this._hass?.user?.id||'local'}/${this.entry}`;this.channelFavoriteStore??=new Map();if(!this.channelFavoriteStore.has(key)){let value=[];try{value=JSON.parse(localStorage.getItem(key)||'[]');}catch{}this.channelFavoriteStore.set(key,new Set(Array.isArray(value)?value.filter(x=>/^\d{1,3}$/.test(x)):[]));}return {key,values:this.channelFavoriteStore.get(key)};}
  toggleChannelFavorite(id){const {key,values}=this.channelFavorites();values.has(id)?values.delete(id):values.add(id);try{localStorage.setItem(key,JSON.stringify([...values]));}catch{}this.renderTargets();}
- bindChatTools(){if(!this.$('#chat-manage'))return;if(this.$('#channel-favorite'))this.$('#channel-favorite').onclick=()=>this.toggleChannelFavorite(this.target);this.$('#chat-manage').onclick=()=>this.openChatManagement();this.$('#chat-manage-close').onclick=()=>this.$('#chat-manage-dialog').close();this.$('#clear-server-history').onclick=()=>this.clearServerHistory();this.$('#channel-form').onsubmit=e=>{e.preventDefault();this.saveChannel();};this.$('#delete-channel').onclick=()=>this.deleteChannel();this.$('#channel-slot').oninput=()=>this.updateChannelSlot();this.$('#contact-search').oninput=()=>this.filterDiscoveredContacts();this.$('#contact-type').onchange=()=>this.filterDiscoveredContacts();if(this.$('#contact-list-type'))this.$('#contact-list-type').onchange=()=>{this.contactListType=this.$('#contact-list-type').value;this.renderTargets();};if(this.$('#channel-favorites-only'))this.$('#channel-favorites-only').onclick=()=>{this.channelOnlyFavorites=!this.channelOnlyFavorites;this.renderTargets();};this.$('#contact-form').onsubmit=e=>{e.preventDefault();this.addChatContact();};this.$('#chat-clear-local').onclick=()=>{this.messages=this.messages.filter(d=>d.entry_id!==this.entry||!matches(d,this.mode(),this.target));this.persistArchive();this.renderMessages();this.notice='Usunięto lokalną kopię tej rozmowy. Archiwum HA pozostaje bez zmian.';this.updateNotice();};}
- openChatManagement(){this.managementEntry=this.entry;this.$('#archive-clear-confirm').checked=false;const channel=this.config.view==='channels';this.$('#channel-form').hidden=!channel;this.$('#contact-form').hidden=channel;this.text('#chat-manage-title',channel?'Kanały na companionie':'Dodaj kontakt do companiona');this.text('#chat-manage-companion',this.entries().find(x=>x.id===this.entry)?.name||'Wybierz companiona');this.text('#chat-manage-status','');this.$('#channel-secret').value='';this.$('#contact-value').value='';this.$('#channel-overwrite').checked=false;this.$('#channel-delete-confirm').checked=false;const slot=this.channels.some(c=>c.id===this.target)?this.target:String(Array.from({length:256},(_,i)=>i).find(i=>!this.channels.some(c=>c.id===String(i)))??0);this.$('#channel-slot').value=slot;this.updateChannelSlot();this.$('#contact-discovered').innerHTML='<option value="">Wybierz odkryty kontakt…</option>'+this.contacts.filter(c=>!c.added).map(c=>`<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.id)}</option>`).join('');this.$('#contact-search').value='';this.$('#contact-type').value='1';this.filterDiscoveredContacts();this.$('#chat-manage-dialog').showModal();this.updateManagementButtons();}
+ bindChatTools(){if(!this.$('#chat-manage'))return;if(this.$('#channel-favorite'))this.$('#channel-favorite').onclick=()=>this.toggleChannelFavorite(this.target);this.$('#chat-manage').onclick=()=>this.openChatManagement();this.$('#chat-manage-close').onclick=()=>this.$('#chat-manage-dialog').close();this.$('#clear-server-history').onclick=()=>this.clearServerHistory();this.$('#channel-form').onsubmit=e=>{e.preventDefault();this.saveChannel();};this.$('#delete-channel').onclick=()=>this.deleteChannel();this.$('#channel-region-form').onsubmit=e=>{e.preventDefault();this.saveChannelRegionSettings();};this.$('#channel-slot').oninput=()=>this.updateChannelSlot();this.$('#contact-search').oninput=()=>this.filterDiscoveredContacts();this.$('#contact-type').onchange=()=>this.filterDiscoveredContacts();if(this.$('#contact-list-type'))this.$('#contact-list-type').onchange=()=>{this.contactListType=this.$('#contact-list-type').value;this.renderTargets();};if(this.$('#channel-favorites-only'))this.$('#channel-favorites-only').onclick=()=>{this.channelOnlyFavorites=!this.channelOnlyFavorites;this.renderTargets();};this.$('#contact-form').onsubmit=e=>{e.preventDefault();this.addChatContact();};this.$('#chat-clear-local').onclick=()=>{this.messages=this.messages.filter(d=>d.entry_id!==this.entry||!matches(d,this.mode(),this.target));this.persistArchive();this.renderMessages();this.notice='Usunięto lokalną kopię tej rozmowy. Archiwum HA pozostaje bez zmian.';this.updateNotice();};}
+ openChatManagement(){this.managementEntry=this.entry;this.$('#archive-clear-confirm').checked=false;const channel=this.config.view==='channels';this.$('#channel-form').hidden=!channel;this.$('#channel-region-form').hidden=!channel;this.$('#channel-region-shortcuts').value=this.scopeShortcuts().join(', ');this.$('#contact-form').hidden=channel;this.text('#chat-manage-title',channel?'Kanały na companionie':'Dodaj kontakt do companiona');this.text('#chat-manage-companion',this.entries().find(x=>x.id===this.entry)?.name||'Wybierz companiona');this.text('#chat-manage-status','');this.$('#channel-secret').value='';this.$('#contact-value').value='';this.$('#channel-overwrite').checked=false;this.$('#channel-delete-confirm').checked=false;const slot=this.channels.some(c=>c.id===this.target)?this.target:String(Array.from({length:256},(_,i)=>i).find(i=>!this.channels.some(c=>c.id===String(i)))??0);this.$('#channel-slot').value=slot;this.updateChannelSlot();this.$('#contact-discovered').innerHTML='<option value="">Wybierz odkryty kontakt…</option>'+this.contacts.filter(c=>!c.added).map(c=>`<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.id)}</option>`).join('');this.$('#contact-search').value='';this.$('#contact-type').value='1';this.filterDiscoveredContacts();this.$('#chat-manage-dialog').showModal();this.updateManagementButtons();}
  filterDiscoveredContacts(){const select=this.$('#contact-discovered'),previous=select.value;const list=filterContacts(this.contacts.filter(c=>!c.added),this.$('#contact-search').value,this.$('#contact-type').value);select.innerHTML='<option value="">Wybierz odkryty kontakt…</option>'+list.map(c=>`<option value="${esc(c.id)}">${esc(c.name)} · ${esc(contactType(c.type))} · ${esc(c.id)}</option>`).join('');if(list.some(c=>c.id===previous))select.value=previous;this.text('#contact-filter-count',`${list.length} pasujących odkrytych kontaktów`);}
- updateChannelSlot(){const slot=this.$('#channel-slot')?.value,c=this.channels.find(c=>c.id===slot);this.$('#channel-name').value=c?.name||'';this.$('#channel-overwrite').checked=false;this.$('#channel-delete-confirm').checked=false;this.text('#channel-slot-state',c?`Slot ${slot}: ${c.name}. Zapis zastąpi obecny kanał.`:`Slot ${slot}: nie jest na liście skonfigurowanych kanałów. Radio sprawdzi dostępność slotu.`);this.updateManagementButtons();}
+ updateChannelSlot(){const slot=this.$('#channel-slot')?.value,c=this.channels.find(c=>c.id===slot);this.$('#channel-name').value=c?.name||'';this.$('#channel-region-setting').value=this.readChannelScope(this.channelScopeKey(slot));this.$('#channel-region-setting').disabled=!this.channelScopeKey(slot);this.text('#channel-region-status','');this.$('#channel-overwrite').checked=false;this.$('#channel-delete-confirm').checked=false;this.text('#channel-slot-state',c?`Slot ${slot}: ${c.name}. Zapis zastąpi obecny kanał.`:`Slot ${slot}: nie jest na liście skonfigurowanych kanałów. Radio sprawdzi dostępność slotu.`);this.updateManagementButtons();}
  updateManagementButtons(){const admin=!!this._hass?.user?.is_admin,blocked=this.busy||this.sending||this.panelReloading||!this.entry||!admin;this.all('#channel-form button,#contact-form button,#clear-server-history').forEach(b=>b.disabled=!!blocked);this.text('#management-access',admin?'Zmiany zostaną zapisane na wybranym companionie.':'Zapis wymaga konta administratora HA.');}
  async manageCommand(command,success){if(this.busy||this.sending||this.panelReloading)return false;if(!this.entry||this.managementEntry!==this.entry)throw Error('Companion się zmienił. Otwórz okno ponownie.');if(!this._hass?.user?.is_admin)throw Error('Zapis wymaga administratora HA.');const entry=this.entry,epoch=this.epoch;this.busy=true;this.text('#chat-manage-status','Zapisywanie na companionie…');this.updateNotice();this.updateManagementButtons();try{await this.service('execute_command',{command,record_to_console:false},entry);if(epoch!==this.epoch||entry!==this.entry)return false;this.text('#chat-manage-status',success);this.notice=success;await this.refreshData();return true;}catch(e){this.text('#chat-manage-status',`Błąd: ${e.message}`);this.notice=`Błąd zarządzania rozmowami: ${e.message}`;return false;}finally{this.busy=false;this.updateNotice();this.updateManagementButtons();}}
  async saveChannel(){try{const slot=Number(this.$('#channel-slot').value),name=this.$('#channel-name').value.trim(),key=this.$('#channel-secret').value.trim();const plan=model.channelPlan(slot,name,key);if(this.channels.some(c=>c.id===String(slot))&&!this.$('#channel-overwrite').checked)throw Error('Zaznacz zgodę na zastąpienie istniejącego kanału.');if(await this.manageCommand(plan.command,`Zapisano kanał ${name} w slocie ${slot}.`)){this.$('#channel-secret').value='';this.resetChannelArchive(slot);this.chooseTarget(String(slot));}}catch(e){this.text('#chat-manage-status',e.message);}}
@@ -43,7 +43,7 @@ export class MeshcoreDashboard extends HTMLElement {
  openCompanions(){const all=entries(this.rows,this.devices);this.html('#companion-list',all.map(item=>{const state=this._hass.states[metricEntity(this.rows,item.id,'node_status')];return '<div><b>'+esc(item.name)+'</b><small>'+esc(state?.state||'Stan nieznany')+'</small><code>'+esc(item.id)+'</code></div>';}).join('')||'<p>Brak skonfigurowanych companionów.</p>');this.$('#companions-dialog').showModal();}
  bindCompanions(){this.$('#companions-close').onclick=()=>this.$('#companions-dialog').close();this.$('#companion-add').onclick=()=>this.navigateIntegration('meshcore');this.$('#dashboard-options').onclick=()=>this.navigateIntegration('meshcore_dashboard');for(const id of ['companion-add','dashboard-options'])this.$('#'+id).disabled=!this._hass?.user?.is_admin;}
  async clearServerHistory(){if(!this._hass?.user?.is_admin||this.busy||!this.entry)return;if(!this.$('#archive-clear-confirm').checked){this.text('#chat-manage-status','Potwierdź usunięcie archiwum tego companiona.');return;}const entry=this.entry;this.busy=true;this.updateNotice();try{await this._hass.callWS({type:'meshcore_dashboard/clear_history',entry_id:entry});this.messages=this.messages.filter(d=>d.entry_id!==entry);this.persistArchive();this.history=[];this.renderMessages();this.text('#chat-manage-status','Usunięto archiwum i lokalną kopię wiadomości tego companiona.');}catch(e){this.text('#chat-manage-status','Archiwum: '+e.message);}finally{this.busy=false;this.updateNotice();}}
- constructor(){super();this.attachShadow({mode:'open'});this.rows=[];this.devices=[];this.contacts=[];this.channels=[];this.messages=[];this.rfTextPackets=[];this.directReceptionTimer=0;this.pendingDirectReceptions=[];this.transmissions=new Map();this.history=[];this.unsubs=[];this.epoch=0;this.historyToken=0;this.chartToken=0;this.dataRequest=0;this.drafts=new Map();this.channelScopes=new Map();this.logs=new Map();this.replies=new Map();this.results=new Map();this.target='';this.rpt='';}
+ constructor(){super();this.attachShadow({mode:'open'});this.rows=[];this.devices=[];this.contacts=[];this.channels=[];this.messages=[];this.rfTextPackets=[];this.directReceptionTimer=0;this.pendingDirectReceptions=[];this.transmissions=new Map();this.history=[];this.unsubs=[];this.epoch=0;this.historyToken=0;this.chartToken=0;this.dataRequest=0;this.drafts=new Map();this.channelScopes=new Map();this.channelScopeShortcuts=new Map();this.logs=new Map();this.replies=new Map();this.results=new Map();this.target='';this.rpt='';}
  $(selector){return this.shadowRoot.querySelector(selector);}
  all(selector){return this.shadowRoot.querySelectorAll(selector);}
  setConfig(config){
@@ -61,8 +61,8 @@ export class MeshcoreDashboard extends HTMLElement {
  disconnectedCallback(){window.removeEventListener('pagehide',this.flushArchive);document.removeEventListener('visibilitychange',this.resumeMesh);this.motionQuery?.removeEventListener('change',this.resumeMesh);window.removeEventListener('resize',this.measureViewport);window.visualViewport?.removeEventListener('resize',this.measureViewport);this.saveDraft();this.networkMap?.destroy();this.mapRequest=(this.mapRequest||0)+1;this.visualObserver?.disconnect();cancelAnimationFrame(this.meshFrame);this.meshFrame=0;this.stop();}
  getCardSize(){return 12;}
  setLoading(loading,message=''){this.panelReloading=loading;if(message)this.notice=message;if(!loading){this.all('button,select').forEach(button=>button.disabled=false);this.update();}else this.updateNotice();}
- exportState(){this.saveDraft();return {heardPeers:this.heardPeers,peerIndex:this.peerIndex,view:this.config.view,neighborScans:this.neighborScans,peopleScan:this.peopleScan,neighbors:this.neighbors,channelOnlyFavorites:this.channelOnlyFavorites,contactListType:this.contactListType,chartHours:this.chartHours,onlyFavorites:this.onlyFavorites,traces:this.traces,rptPane:this.rptPane,targets:{...this.targets},entry:this.entry,target:this.target,rpt:this.rpt,drafts:new Map(this.drafts),channelScopes:new Map(this.channelScopes),messages:[...this.messages],transmissions:new Map(this.transmissions),logs:new Map(this.logs),replies:new Map(this.replies),results:new Map(this.results)};}
- restoreState(state){if(!state)return;if(this.config.panel_mode&&titles[state.view])this.config.view=state.view;for(const key of ['neighborScans','peopleScan','neighbors','channelOnlyFavorites','contactListType','heardPeers','peerIndex','chartHours','onlyFavorites','traces','rptPane','targets','entry','target','rpt','drafts','channelScopes','messages','transmissions','logs','replies','results'])if(state[key]!==undefined)this[key]=state[key];this.render();}
+ exportState(){this.saveDraft();return {heardPeers:this.heardPeers,peerIndex:this.peerIndex,view:this.config.view,neighborScans:this.neighborScans,peopleScan:this.peopleScan,neighbors:this.neighbors,channelOnlyFavorites:this.channelOnlyFavorites,contactListType:this.contactListType,chartHours:this.chartHours,onlyFavorites:this.onlyFavorites,traces:this.traces,rptPane:this.rptPane,targets:{...this.targets},entry:this.entry,target:this.target,rpt:this.rpt,drafts:new Map(this.drafts),channelScopes:new Map(this.channelScopes),channelScopeShortcuts:new Map(this.channelScopeShortcuts),messages:[...this.messages],transmissions:new Map(this.transmissions),logs:new Map(this.logs),replies:new Map(this.replies),results:new Map(this.results)};}
+ restoreState(state){if(!state)return;if(this.config.panel_mode&&titles[state.view])this.config.view=state.view;for(const key of ['neighborScans','peopleScan','neighbors','channelOnlyFavorites','contactListType','heardPeers','peerIndex','chartHours','onlyFavorites','traces','rptPane','targets','entry','target','rpt','drafts','channelScopes','channelScopeShortcuts','messages','transmissions','logs','replies','results'])if(state[key]!==undefined)this[key]=state[key];this.render();}
  switchView(view){if(!titles[view]||view===this.config.view||this.panelReloading)return;this.saveDraft();this.targets={...this.targets,[this.mode()]:this.target};this.config={...this.config,view};this.target=this.targets[this.mode()]||'';this.history=[];this.historyToken++;this.chartToken++;this.chartData=null;if(!this.busy&&!this.sending)this.notice='';this.render();this.loadHistory();this.loadChart();}
  stop(){clearTimeout(this.feedbackTimer);if(this.entry&&this.restoredArchive===this.archiveKey())this.persistArchive();clearTimeout(this.archiveTimer);clearInterval(this.discoveryTicker);this.discoveryTicker=null;for(const timer of this.collectionTimers?.values()||[])clearTimeout(timer);this.collectionTimers?.clear();clearInterval(this.peerTimer);clearTimeout(this.scanTimer);clearTimeout(this.toastTimer);clearTimeout(this.chartTimer);this.toast=null;this.scan=null;this.traceTask?.cancel();cancelAnimationFrame(this.stateFrame);cancelAnimationFrame(this.messageFrame);clearTimeout(this.registryTimer);clearTimeout(this.directReceptionTimer);this.directReceptionTimer=0;this.rfTextPackets=[];this.pendingDirectReceptions=[];this.stateFrame=0;this.messageFrame=0;this.epoch++;this.dataRequest++;this.dataLoading=false;this.started=false;this.eventsReady=false;for(const unsub of this.unsubs.splice(0))unsub();this.connection=null;}
  entries(){if(this.entriesRows!==this.rows||this.entriesDevices!==this.devices){this.entriesRows=this.rows;this.entriesDevices=this.devices;this.entryList=entries(this.rows,this.devices).filter(e=>!this.config.companion_ids?.length||this.config.companion_ids.includes(e.id));}return this.entryList;}
@@ -233,23 +233,64 @@ export class MeshcoreDashboard extends HTMLElement {
   if(pulse){const center=nodes.reduce((best,p,i)=>Math.hypot(p[0]-width*.5,p[1]-height*.5)<Math.hypot(nodes[best][0]-width*.5,nodes[best][1]-height*.5)?i:best,0),a=nodes[center],color=pulse.direction==='tx'?'177,228,162':ink;for(const to of adjacency[center]){const b=nodes[to],t=pulse.direction==='tx'?pulse.progress:1-pulse.progress;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);ctx.strokeStyle=`rgba(${color},${1-pulse.progress})`;ctx.lineWidth=2.5;ctx.stroke();}}
 
  }
- channelScopeKey(){
-  const target=this.channels.find(channel=>channel.id===this.target);
+ channelScopeKey(targetId=this.target){
+  const target=this.channels.find(channel=>channel.id===targetId);
   if(!this.entry||!target)return '';
   return 'meshcore:channel-scope:v1:'+JSON.stringify([this._hass?.user?.id||'local',this.entry,target.id,target.name]);
+ }
+ readChannelScope(key){
+  if(!key)return '';
+  if(this.channelScopes.has(key))return this.channelScopes.get(key);
+  try{return model.channelScope(localStorage.getItem(key)||'');}catch{return '';}
+ }
+ writeChannelScope(key,scope){
+  if(!key)return;
+  this.channelScopes.set(key,scope);
+  try{if(scope)localStorage.setItem(key,scope);else localStorage.removeItem(key);}catch{}
+ }
+ scopeShortcutKey(){return 'meshcore:channel-scope-shortcuts:v1:'+JSON.stringify([this._hass?.user?.id||'local',this.entry]);}
+ scopeShortcuts(){
+  const key=this.scopeShortcutKey();
+  if(!this.channelScopeShortcuts.has(key)){
+   let values=['pl','pl-mz','waw'];
+   try{
+    const saved=JSON.parse(localStorage.getItem(key));
+    if(Array.isArray(saved))values=saved.map(code=>model.channelScope(code)).filter(Boolean).slice(0,6);
+   }catch{}
+   this.channelScopeShortcuts.set(key,values);
+  }
+  return this.channelScopeShortcuts.get(key);
+ }
+ applyChannelScope(scope){
+  const input=this.$('#channel-scope'),mode=this.$('#channel-scope-mode');
+  input.value=scope;
+  input.setCustomValidity('');
+  const preset=[...mode.options].some(option=>option.value==='preset:'+scope);
+  mode.value=preset?'preset:'+scope:scope?'custom':'default';
+ }
+ saveChannelRegionSettings(){
+  const status=this.$('#channel-region-status');
+  if(!this.entry||this.managementEntry!==this.entry){this.text(status,'Wybierz companiona.');return;}
+  const key=this.channelScopeKey(this.$('#channel-slot').value);
+  try{
+   const scope=key?model.channelScope(this.$('#channel-region-setting').value):'';
+   const codes=[...new Set(this.$('#channel-region-shortcuts').value.split(',').map(code=>model.channelScope(code)).filter(Boolean))];
+   if(codes.length>6)throw Error('Wpisz najwyżej 6 skrótów.');
+   this.writeChannelScope(key,scope);
+   const shortcutKey=this.scopeShortcutKey();
+   this.channelScopeShortcuts.set(shortcutKey,codes);
+   try{localStorage.setItem(shortcutKey,JSON.stringify(codes));}catch{}
+   if(key&&key===this.channelScopeKey())this.applyChannelScope(scope);
+   this.updateChannelScope();
+   this.text(status,key?'Zapisano region kanału i skróty.':'Zapisano skróty.');
+  }catch(error){this.text(status,error.message);}
  }
  updateChannelScope(){
   const input=this.$('#channel-scope');if(!input)return;
   const mode=this.$('#channel-scope-mode'),key=this.channelScopeKey();
   if(input.scopeKey!==key){
-   input.scopeKey=key;input.setCustomValidity('');
-   let value=this.channelScopes.get(key)||'';
-   if(key&&!this.channelScopes.has(key)){
-    try{value=model.channelScope(localStorage.getItem(key)||'');}catch{}
-   }
-   input.value=value;
-   const preset=[...mode.options].some(option=>option.value==='preset:'+value);
-   mode.value=preset?'preset:'+value:value?'custom':'default';
+   input.scopeKey=key;
+   this.applyChannelScope(this.readChannelScope(key));
   }
   const custom=mode.value==='custom';
   this.$('#scope-prompt').hidden=!!key;
@@ -259,6 +300,13 @@ export class MeshcoreDashboard extends HTMLElement {
   input.required=custom;
   input.disabled=mode.disabled||!custom;
   this.$('#scope-note').hidden=!key||mode.value==='default';
+  const shortcuts=this.$('#scope-shortcuts');
+  this.html(shortcuts,this.scopeShortcuts().map(code=>`<button type="button" class="scope-shortcut" data-scope="${esc(code)}">${esc(code)}</button>`).join(''));
+  let current='';try{current=this.selectedChannelScope();}catch{}
+  for(const button of shortcuts.children){
+   button.disabled=mode.disabled;
+   button.setAttribute('aria-pressed',String(button.dataset.scope===current));
+  }
  }
  selectedChannelScope(){
   const mode=this.$('#channel-scope-mode')?.value;
@@ -274,8 +322,7 @@ export class MeshcoreDashboard extends HTMLElement {
    const scope=this.selectedChannelScope();
    input.setCustomValidity('');
    if(this.$('#channel-scope-mode').value!=='custom')input.value=scope;
-   this.channelScopes.set(input.scopeKey,scope);
-   try{if(scope)localStorage.setItem(input.scopeKey,scope);else localStorage.removeItem(input.scopeKey);}catch{}
+   this.writeChannelScope(input.scopeKey,scope);
   }catch(error){input.setCustomValidity(error.message);}
  }
  async send(){
@@ -351,7 +398,14 @@ export class MeshcoreDashboard extends HTMLElement {
   this.all('[data-chart-hours]').forEach(button=>button.onclick=()=>{this.chartHours=Number(button.dataset.chartHours);this.renderChart();});
   const scope=this.$('#channel-scope'),scopeMode=this.$('#channel-scope-mode');
   if(scope){
-   scope.oninput=()=>this.saveChannelScope();
+   scope.oninput=()=>{this.saveChannelScope();this.updateChannelScope();};
+   this.$('#scope-shortcuts').onclick=event=>{
+    const button=event.target.closest('button[data-scope]');
+    if(!button||button.disabled)return;
+    this.applyChannelScope(button.dataset.scope);
+    this.saveChannelScope();
+    this.updateChannelScope();
+   };
    scopeMode.onchange=()=>{
     this.updateChannelScope();
     this.saveChannelScope();
