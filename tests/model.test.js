@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {metricEntity,contacts,channels,upsert,matches,delivery,sendData,format,command,rates,path,esc,tracePath,chartPoints,radioQuality} from '../custom_components/meshcore_dashboard/frontend/model.js';
+import {metricEntity,contacts,channels,upsert,matches,delivery,sendData,messageQuote,splitQuotedMessage,withMessageQuote,format,command,rates,path,esc,tracePath,chartPoints,radioQuality} from '../custom_components/meshcore_dashboard/frontend/model.js';
 
 const row=(entry,uid,id)=>({platform:'meshcore',config_entry_id:entry,unique_id:uid,entity_id:id});
 test('registry scopes renamed counters to companion and RPT identity',()=>{
@@ -74,4 +74,20 @@ test('channel regions scope one send while leaving DM and defaults unchanged',()
  for(const invalid of ['#','*','0','None','pl mz']){
   assert.throws(()=>sendData('A','channel','0','hi',channels,invalid),/nazwę regionu/);
  }
+});
+
+test('quotes include an excerpt and preserve multiline replies',()=>{
+ const quote=messageQuote({sender_name:'Jan: RPT',message:'> Anna: Stary cytat\nTekst\nna dwóch liniach'});
+ assert.deepEqual(splitQuotedMessage(withMessageQuote('Odpowiadam\nDruga linia',quote)),
+  {author:'Jan RPT',excerpt:'Tekst na dwóch liniach',body:'Odpowiadam\nDruga linia'});
+ assert.equal(withMessageQuote('  ',quote),'');
+ assert.equal(withMessageQuote(' bez cytatu ',null),'bez cytatu');
+});
+test('quoted snippets respect the byte budget without splitting UTF-8 code points',()=>{
+ const quote=messageQuote({sender_name:'ą'.repeat(30),message:'📡'.repeat(80)});
+ assert.ok(new TextEncoder().encode(quote.author).length<=24);
+ assert.ok(new TextEncoder().encode(quote.excerpt).length<=56);
+ assert.match(quote.excerpt,/^📡+…$/u);
+ assert.throws(()=>sendData('A','direct','001','', [{id:'001'}]),/Wpisz wiadomość/);
+ assert.throws(()=>sendData('A','direct','001',withMessageQuote('x'.repeat(150),quote),[{id:'001'}]),/160/);
 });

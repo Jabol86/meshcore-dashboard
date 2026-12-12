@@ -1,4 +1,4 @@
-export const VERSION='1.7.9';
+export const VERSION='1.7.10';
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],
  ['battery_percentage','Bateria','amber','mdi:battery'],['last_rssi','Ostatni RSSI','blue','mdi:signal'],
@@ -57,6 +57,31 @@ export function channelScope(value=''){
   throw Error('Wpisz nazwę regionu używając liter, cyfr i myślników, np. pl-mz.');
  }
  return scope;
+}
+const messageEncoder=new TextEncoder();
+function quoteSnippet(value,budget){
+ const text=String(value??'').replace(/\s+/g,' ').trim();
+ if(messageEncoder.encode(text).length<=budget)return text;
+ let excerpt='',bytesUsed=0;
+ for(const char of text){
+  const bytes=messageEncoder.encode(char).length;
+  if(bytesUsed+bytes>budget-3)break;
+  excerpt+=char;bytesUsed+=bytes;
+ }
+ return excerpt.trimEnd()+'…';
+}
+export function splitQuotedMessage(message){
+ const parts=String(message??'').match(/^> ([^:\r\n]+): ([^\r\n]+)\r?\n([\s\S]+)$/);
+ return parts?{author:parts[1],excerpt:parts[2],body:parts[3]}:{body:message};
+}
+export function messageQuote(message){
+ const author=quoteSnippet(String(message.sender_name||message.pubkey_prefix||'Nadawca').replaceAll(':',' '),24)||'Nadawca';
+ const excerpt=quoteSnippet(splitQuotedMessage(message.message).body,56);
+ return excerpt?{author,excerpt}:null;
+}
+export function withMessageQuote(text,quote){
+ const reply=text.trim();
+ return reply&&quote?'> '+quote.author+': '+quote.excerpt+'\n'+reply:reply;
 }
 export function sendData(entry,mode,target,message,options,region=''){
  if(!entry||!['channel','direct'].includes(mode)||!options.some(x=>x.id===target))throw Error('Wybierz dostępnego odbiorcę i companiona.');

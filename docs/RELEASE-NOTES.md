@@ -1,6 +1,5 @@
-# MeshCore Dashboard 1.7.9
+# MeshCore Dashboard 1.7.10
 
-- **Zarządzaj kanałami → Region i skróty** służy do ustawienia regionu wybranego kanału i maksymalnie sześciu skrótów dla companiona. Ustawienia są zapisywane lokalnie w przeglądarce.
-- Obok wyboru regionu pojawiają się przyciski skrótów. Kliknięcie zapisuje region dla wybranego kanału. Wybór **Domyślny radia** przywraca ustawienie radia.
+W **Kanałach** i **Prywatnych** przy odebranej wiadomości jest przycisk **Cytuj**. Nad szkicem widać nadawcę i fragment wiadomości. Cytat można usunąć krzyżykiem. Jest przesyłany jako tekst i wlicza się do limitu wiadomości.
 
-Pobierz wersję 1.7.9 w Marketplace lub HACS, zrestartuj Home Assistant i przeładuj przeglądarkę.
+Pobierz wersję 1.7.10 w Marketplace lub HACS, zrestartuj Home Assistant i przeładuj przeglądarkę.
