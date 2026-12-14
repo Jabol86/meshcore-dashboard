@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-14T09:57:15.858Z",
+  "checks": [
+    "opening reads explicit DEVICE_INFO; selection alone does not write; save verifies the returned mode",
+    "settings and write commands stay scoped to the selected companion",
+    "unsupported firmware, timeouts and non-admin users cannot cause a false reading or a write",
+    "companion settings dialog fits HD and narrow phone widths"
+  ],
+  "scope": "Mock HA and firmware DEVICE_INFO in Edge; no physical radio."
+}

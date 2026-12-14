@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs/promises');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+(async()=>{const {server}=await import('../tools/preview-server.js');let browser;const checks=[];try{
+ browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_CHANNEL?{channel:process.env.CHROMIUM_CHANNEL}:{})});
+ const page=await browser.newPage({viewport:{width:1366,height:768}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const ready=()=>page.waitForFunction(()=>window.panel?.eventsReady&&!window.panel.dataLoading&&!window.panel.busy);
+ await page.goto('http://127.0.0.1:8765/docs/preview.html');await ready();await page.selectOption('#companion','demoA');await ready();
+ await page.click('#open-companion-options');await ready();assert.match(await page.locator('#companion-hash-current').innerText(),/1 bajt/);
+ assert.equal(await page.evaluate(()=>window.demo.calls.some(c=>c.service_data?.command?.startsWith('set_path_hash_mode'))),false);
+ await page.selectOption('#companion-hash-mode','1');assert.equal(await page.evaluate(()=>window.demo.hashModes?.demoA),undefined);
+ await page.click('#companion-hash-save');await ready();assert.equal(await page.evaluate(()=>window.demo.hashModes.demoA),1);
+ assert.match(await page.locator('#companion-hash-status').innerText(),/Zapisano i potwierdzono: 2 bajty/);
+ assert.equal(await page.locator('#companion-hash-save').isDisabled(),true);
+ checks.push('opening reads explicit DEVICE_INFO; selection alone does not write; save verifies the returned mode');
+ await page.click('#close-companion-options');await page.selectOption('#companion','demoB');await ready();await page.click('#open-companion-options');await ready();
+ assert.equal(await page.locator('#companion-hash-mode').inputValue(),'0');assert.equal(await page.evaluate(()=>window.demo.hashModes.demoA),1);
+ await page.selectOption('#companion-hash-mode','2');await page.click('#companion-hash-save');await ready();assert.equal(await page.evaluate(()=>window.demo.hashModes.demoB),2);
+ checks.push('settings and write commands stay scoped to the selected companion');
+ await page.evaluate(()=>window.demo.noHashMode=true);await page.click('#companion-hash-read');await ready();
+ assert.match(await page.locator('#companion-hash-status').innerText(),/Firmware/);assert.equal(await page.locator('#companion-hash-save').isDisabled(),true);assert.match(await page.locator('#companion-hash-current').innerText(),/nieodczytane/);
+ await page.evaluate(()=>{window.demo.noHashMode=false;window.demo.failCommand=true;});await page.click('#companion-hash-read');await ready();assert.match(await page.locator('#companion-hash-status').innerText(),/timeout/);
+ await page.evaluate(()=>{window.demo.failCommand=false;window.demo.hass.user.is_admin=false;window.panel.updateCompanionOptions();});
+ assert.equal(await page.locator('#companion-hash-read').isDisabled(),true);assert.equal(await page.locator('#companion-hash-save').isDisabled(),true);
+ checks.push('unsupported firmware, timeouts and non-admin users cannot cause a false reading or a write');
+ await page.evaluate(()=>{window.demo.hass.user.is_admin=true;window.panel.updateCompanionOptions();});await page.click('#companion-hash-read');await ready();
+ for(const [width,height] of [[1366,768],[390,844],[360,740]]){await page.setViewportSize({width,height});await page.evaluate(()=>new Promise(requestAnimationFrame));const bounds=await page.locator('#companion-options').evaluate(d=>({w:d.scrollWidth,c:d.clientWidth}));assert.ok(bounds.w<=bounds.c+1);}
+ await page.screenshot({path:path.resolve(__dirname,'../docs/companion-settings-phone.png'),fullPage:true});assert.deepEqual(errors,[]);
+ checks.push('companion settings dialog fits HD and narrow phone widths');
+ await fs.writeFile(path.resolve(__dirname,'../docs/companion-settings-report.json'),JSON.stringify({date:new Date().toISOString(),checks,scope:'Mock HA and firmware DEVICE_INFO in Edge; no physical radio.'},null,2));console.log({passed:checks.length,checks});
+}finally{await browser?.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});

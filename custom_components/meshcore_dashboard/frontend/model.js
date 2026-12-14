@@ -1,4 +1,9 @@
-export const VERSION='1.7.11';
+export const VERSION='1.7.12';
+export function companionHashMode(response){
+ const mode=response?.path_hash_mode;
+ if(!Number.isInteger(mode)||mode<0||mode>2)throw Error('Firmware nie zwrócił obsługiwanego trybu hashy. Sprawdź wersję firmware i integracji MeshCore.');
+ return mode;
+}
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],
  ['battery_percentage','Bateria','amber','mdi:battery'],['last_rssi','Ostatni RSSI','blue','mdi:signal'],

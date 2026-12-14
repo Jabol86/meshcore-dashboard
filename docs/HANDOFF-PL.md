@@ -31,6 +31,11 @@ Na moment utworzenia tego dokumentu opublikowano **1.7.6**: <https://github.com/
 
 ## Mapa plików
 
+### Aktualizacja 1.7.12 — ustawienie hashy w panelu
+
+W **Przegląd → Opcje companiona → Hashe ścieżki companiona** dostępny jest odczyt, wybór 1/2/3 bajtów i jawny zapis. Otwarcie okna wykonuje wyłącznie `send_device_query`; akceptujemy tylko jawne `path_hash_mode` 0/1/2. Nie używamy `get_path_hash_mode` do UI, ponieważ SDK potrafi zwrócić domyślne 0 po błędzie. Zapis to `set_path_hash_mode N` oraz ponowny `send_device_query` i porównanie wyniku. Stan i polecenia są przypisane do entry_id; brak admina, błędny odczyt i nieobsługiwany firmware blokują zapis. Zmiana selecta niczego nie wysyła. Ustawienie nie modyfikuje szerokości TRACE. `tests/companion-settings-browser.cjs` sprawdza te przypadki na atrapie.
+
+
 ### Aktualizacja 1.7.11 — wiadomości i regiony
 
 - Nadawca jest większy niż treść i wyróżniony kolorem; dymki mają boczny akcent dla kierunku wiadomości. Zachowano dotychczasowy motyw.

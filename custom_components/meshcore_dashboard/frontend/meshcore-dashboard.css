@@ -304,3 +304,11 @@ button[data-loading]{outline:1px solid var(--blue);opacity:.8}
 #messages .message-region{display:block;width:fit-content;max-width:100%;margin-top:6px;padding:2px 6px;border:1px solid var(--border);border-radius:4px;font-size:10px;color:var(--text);overflow-wrap:anywhere;line-height:1.4}
 #messages .message-region.unknown{color:var(--muted);border-style:dashed}
 @media(max-width:759px){#messages .bubble{padding:8px 10px;max-width:96%}#messages .bubble-head>b{font-size:14px}#messages .bubble-head time{font-size:8px}#messages .bubble-head .quote-message{font-size:9px;min-height:24px}}
+.companion-hash-settings{margin:12px 0;padding:12px 0;border-block:1px solid var(--border)}
+.companion-hash-settings h3{margin:0 0 6px;font-size:14px}
+.companion-hash-controls{display:flex;align-items:end;gap:7px;flex-wrap:wrap;margin-top:8px}
+.companion-hash-controls label{flex:1 1 160px;margin:0;font-size:11px}
+.companion-hash-controls select{display:block;width:100%;margin-top:4px}
+.companion-hash-controls button{min-height:34px;font-size:11px}
+#companion-hash-status{font-size:11px;margin:7px 0;overflow-wrap:anywhere}
+.companion-hash-settings>small{font-size:10px;line-height:1.5}

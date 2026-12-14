@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {messageRegion,delivery,upsert} from '../custom_components/meshcore_dashboard/frontend/model.js';
+import {messageRegion,delivery,upsert,companionHashMode} from '../custom_components/meshcore_dashboard/frontend/model.js';
+
+test('companion hash mode requires an explicit firmware reading, never defaults to one byte',()=>{
+ for(const mode of [0,1,2])assert.equal(companionHashMode({path_hash_mode:mode}),mode);
+ for(const value of [undefined,null,'0',true,3,-1,NaN])assert.throws(()=>companionHashMode({path_hash_mode:value}),/Firmware/);
+ assert.throws(()=>companionHashMode({error:'timeout'}),/Firmware/);
+});
 
 test('message region uses packet metadata, never a current channel preference',()=>{
  const base={message_type:'channel'};
