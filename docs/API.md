@@ -53,3 +53,9 @@ Administrators only:
 Omitting `entry_id` clears the integration's entire server archive. This does not clear local copies in other browsers or old Recorder/Logbook entries. New arriving events can create new records immediately after clearing.
 
 No authentication credentials, channel secrets or private keys are included in this API. Authorization for the original meshcore-ha services remains with that integration.
+
+## Channel activity / unread counts
+
+Authenticated WebSocket: `{"id": 2, "type": "meshcore_dashboard/channel_activity", "entry_id": "MESHCORE_CONFIG_ENTRY_ID", "since": {"0": 1900000000.0, "1": 1900000010.0}}`.
+
+`since` maps up to 256 channel indices (0–255 as strings) to finite non-negative Unix timestamps. Response: `{"enabled": true, "counts": {"0": 2, "1": 0}}`. Counts include only unique incoming channel messages newer than the supplied watermark, from the retained archive. Companion scope and entity read permissions match the history endpoint. Counts reveal neither messages nor inaccessible entities. There is no global read/unread state on HA: the dashboard keeps visit marks and last selected channel in browser storage, separately per HA user/companion/channel identity. First visit initializes marks to the present. An open channel is marked read only while the page is visible. This does not synchronize read status across browsers.

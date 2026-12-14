@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T10:07:02.674Z",
+  "date": "2026-12-14T10:20:53.824Z",
   "checks": [
     "received packet region and missing historical metadata remain distinct",
     "own region is tied to the send and survives later channel preference changes",

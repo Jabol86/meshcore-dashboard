@@ -22,6 +22,8 @@ def test_regions_survive_partial_updates_and_reload_without_keys():
     assert normalize(message(scope=None), NOW)["scope"] is None
     assert "scope" not in normalize(message(scope="x" * 129), NOW)
     assert "scope" not in normalize(message(scope={"key": "secret"}), NOW)
+    assert normalize(message(path_hash_mode=1, path_hash_size=2), NOW)["path_hash_size"] == 2
+    assert "path_hash_mode" not in normalize(message(path_hash_mode=True), NOW)
 
 
 def test_zero_channel_and_missing_or_invalid_values():

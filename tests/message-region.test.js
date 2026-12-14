@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {messageRegion,delivery,upsert,companionHashMode,retransmissionStatus,retryChannelMessage} from '../custom_components/meshcore_dashboard/frontend/model.js';
+import {messageRegion,delivery,upsert,companionHashMode,retransmissionStatus,retryChannelMessage,messageHashBytes} from '../custom_components/meshcore_dashboard/frontend/model.js';
+
+test('received hash width is explicit metadata, never a default or a companion preference',()=>{
+ for(const size of [1,2,3]){assert.equal(messageHashBytes({path_hash_size:size}),size);assert.equal(messageHashBytes({path_hash_mode:size-1}),size);}
+ for(const value of [undefined,null,0,4,'1',true])assert.equal(messageHashBytes({path_hash_size:value}),null);
+ assert.equal(messageHashBytes({path_hash_mode:-1}),null);assert.equal(messageHashBytes({}),null);
+});
 
 test('retransmission badge separates waiting, observed, absent and unavailable reports',()=>{
  const now=Date.now(),base={outgoing:true,message_type:'channel',timestamp:new Date(now).toISOString()};

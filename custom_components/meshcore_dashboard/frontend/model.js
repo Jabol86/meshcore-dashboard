@@ -1,4 +1,10 @@
-export const VERSION='1.7.13';
+export const VERSION='1.7.14';
+export function messageHashBytes(data){
+ const size=data?.path_hash_size,mode=data?.path_hash_mode;
+ if(Number.isInteger(size)&&size>=1&&size<=3)return size;
+ if(Number.isInteger(mode)&&mode>=0&&mode<=2)return mode+1;
+ return null;
+}
 export function companionHashMode(response){
  const mode=response?.path_hash_mode;
  if(!Number.isInteger(mode)||mode<0||mode>2)throw Error('Firmware nie zwrócił obsługiwanego trybu hashy. Sprawdź wersję firmware i integracji MeshCore.');

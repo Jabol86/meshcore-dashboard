@@ -1,5 +1,6 @@
 """Authenticated archive endpoints."""
 from time import time
+import math
 
 import voluptuous as vol
 from homeassistant.auth.permissions.const import POLICY_READ
@@ -7,6 +8,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import callback
 
 from .const import DOMAIN
+from .archive import timestamp
 
 
 def get_runtime(hass, connection, msg):
@@ -47,5 +49,41 @@ async def clear_history(hass, connection, msg):
 
 @callback
 def register(hass):
-    for handler in (history, clear_history):
+    for handler in (history, clear_history, channel_activity):
         websocket_api.async_register_command(hass, handler)
+
+
+def channel_key(value):
+    if not isinstance(value, str) or not 1 <= len(value) <= 3 or not value.isascii() or not value.isdecimal() or str(int(value)) != value or int(value) > 255:
+        raise vol.Invalid("invalid channel index")
+    return value
+
+
+def finite_timestamp(value):
+    if not math.isfinite(value):
+        raise vol.Invalid("invalid timestamp")
+    return value
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/channel_activity", vol.Required("entry_id"): str, vol.Required("since"): vol.All({channel_key: vol.All(vol.Coerce(float), vol.Range(min=0), finite_timestamp)}, vol.Length(max=256))})
+@callback
+def channel_activity(hass, connection, msg):
+    """Count unique incoming archived messages without exposing hidden entities."""
+    runtime = get_runtime(hass, connection, msg)
+    if runtime is None:
+        return
+    if not runtime.accepts_entry(msg["entry_id"]):
+        connection.send_error(msg["id"], "companion_not_configured", "Companion is not configured for this dashboard")
+        return
+    now = time()
+    runtime.archive.prune(now)
+    counts = dict.fromkeys(msg["since"], 0)
+    for row in runtime.archive.records.values():
+        target = str(row.get("channel_idx"))
+        if row["entry_id"] != msg["entry_id"] or row["message_type"] != "channel" or row["outgoing"] or target not in counts:
+            continue
+        if not connection.user.is_admin and (not row.get("entity_id") or not connection.user.permissions.check_entity(row["entity_id"], POLICY_READ)):
+            continue
+        if timestamp(row["timestamp"], now) > msg["since"][target]:
+            counts[target] += 1
+    connection.send_result(msg["id"], {"enabled": runtime.options["archive_enabled"], "counts": counts})

@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-14T10:20:51.718Z",
+  "checks": [
+    "last channel reopens after switching views and after a complete page reload",
+    "unread counts include archived messages while unmounted, exclude own sends and clear only on opening that channel",
+    "remembered channel and read marks are independent for each companion",
+    "received packet width is visible, the metadata pill stays compact and the smaller confirmation aligns right",
+    "long message metadata fits HD and narrow phone widths"
+  ],
+  "scope": "Mock HA/archive in Edge; no physical radio."
+}

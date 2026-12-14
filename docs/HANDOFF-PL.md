@@ -31,6 +31,13 @@ Na moment utworzenia tego dokumentu opublikowano **1.7.6**: <https://github.com/
 
 ## Mapa plików
 
+### Aktualizacja 1.7.14 — kanały i metadane odbioru
+
+`channel_activity` w websocket.py liczy tylko unikalne odebrane wiadomości z zachowanego archiwum, filtruje entry_id i POLICY_READ. Klient przekazuje mapę since, nie dostaje treści. Otwarcia kanałów i ostatni kanał są zapisywane lokalnie per użytkownik HA + companion; tożsamość kanału obejmuje slot i nazwę. Pierwsze otwarcie tworzy punkt odniesienia teraz. Nieprzeczytane nie synchronizują się między przeglądarkami. Po zamknięciu panelu dane nadal gromadzi Runtime; brak archiwum uniemożliwia pełny licznik z tego okresu. Zapytania są grupowane 250 ms, bez osobnego pobierania historii każdego kanału. Widoczny otwarty kanał jest oznaczany jako przeczytany; ukryta karta przeglądarki nie zeruje odczytu. Zmiana companiona czyści licznik UI i odtwarza jego osobną konfigurację. Znaczniki czasu zależą od zegara przeglądarki.
+
+`messageHashBytes()` przyjmuje wyłącznie jawne path_hash_size 1–3 lub path_hash_mode 0–2 z odebranego pakietu. Brak danych nie jest trybem 1b. Etykieta pokazuje szerokość pakietu, nie bieżącą konfigurację nadawcy. Archiwum zachowuje również te pola na głównym rekordzie, jeśli upstream je poda. Potwierdzenie retransmisji jest mniejsze i wyrównane do prawej, a zwijany pasek parametrów ma szerokość treści. Nowy test: tests/channel-visits-browser.cjs.
+
+
 ### Aktualizacja 1.7.13 — retransmisje, ponawianie i feedback ustawień
 
 - `retransmissionStatus()` rozdziela pending (0 i czerwona pulsująca kropka), confirmed (liczba i zielony ptaszek), empty (zero/niepełny raport i ręczny retry), unknown (brak danych). Potwierdzenie retransmisji nie jest ACK odbiorców. Brak danych nie jest zerem. Wiadomości prywatne zachowują status ACK.

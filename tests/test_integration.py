@@ -17,7 +17,7 @@ def data(**changes):
 async def test_setup_archive_restart_and_cleanup(harness):
     h, entry, integration = harness.hass, harness.entry, harness.integration
     assert await integration.async_setup(h, {})
-    assert len(h.commands) == 2
+    assert len(h.commands) == 3
     assert await integration.async_setup_entry(h, entry)
     panel = h.data["frontend_panels"][PANEL_PATH]
     assert panel["config"]["integration_backend"] is True
@@ -85,6 +85,38 @@ async def test_read_permissions_and_admin_clear(harness):
     admin = harness.Connection()
     await websocket.clear_history(h, admin, {"id": 3, "entry_id": "usb"})
     assert not runtime.archive.records
+    await runtime.stop()
+
+
+async def test_channel_unread_counts_are_deduplicated_incoming_scoped_and_permission_filtered(harness):
+    import voluptuous as vol
+    valid = {"id": 1, "type": "meshcore_dashboard/channel_activity", "entry_id": "usb", "since": {"0": 0, "255": 1}}
+    assert websocket.channel_activity.schema(valid)["since"] == {"0": 0, "255": 1}
+    for since in ({"256": 0}, {"00": 0}, {"-1": 0}, {"0": float("inf")}, {"0": float("nan")}, {"0": -1}):
+        with pytest.raises(vol.Invalid):
+            websocket.channel_activity.schema({**valid, "since": since})
+    h = harness.hass
+    runtime = Runtime(h, harness.entry)
+    await runtime.start()
+    h.data[DOMAIN] = {"runtime": runtime}
+    now = time()
+    first = data(timestamp=now, message="incoming")
+    h.bus.async_fire("meshcore_message", first)
+    h.bus.async_fire("meshcore_delivery_update", {**first, "repeater_count": 2})
+    h.bus.async_fire("meshcore_message", data(timestamp=now, outgoing=True, send_id="own"))
+    h.bus.async_fire("meshcore_message", data(timestamp=now, entry_id="ble"))
+    h.bus.async_fire("meshcore_message", data(timestamp=now, channel_idx=1, entity_id="binary_sensor.hidden"))
+    request = {"id": 1, "entry_id": "usb", "since": {"0": now - 1, "1": now - 1}}
+    admin = harness.Connection()
+    websocket.channel_activity(h, admin, request)
+    assert admin.results[0][1]["counts"] == {"0": 1, "1": 1}
+    reader = harness.Connection(admin=False, allowed=["binary_sensor.usb_0"])
+    websocket.channel_activity(h, reader, request)
+    assert reader.results[0][1]["counts"] == {"0": 1, "1": 0}
+    websocket.channel_activity(h, admin, {**request, "since": {"0": now + 1}})
+    assert admin.results[-1][1]["counts"] == {"0": 0}
+    websocket.channel_activity(h, admin, {**request, "entry_id": "not-configured"})
+    assert admin.errors[-1][1] == "companion_not_configured"
     await runtime.stop()
 
 

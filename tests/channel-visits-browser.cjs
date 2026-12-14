@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs/promises');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+(async()=>{const {server}=await import('../tools/preview-server.js');let browser;const checks=[];try{
+ browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_CHANNEL?{channel:process.env.CHROMIUM_CHANNEL}:{})});
+ const page=await browser.newPage({viewport:{width:1366,height:768}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const ready=()=>page.waitForFunction(()=>window.panel?.eventsReady&&!window.panel.dataLoading);
+ await page.goto('http://127.0.0.1:8765/docs/preview.html');await ready();await page.selectOption('#companion','demoA');await ready();await page.click('[data-view="channels"]');await page.click('.target[data-id="1"]');
+ await page.click('[data-view="overview"]');await page.click('[data-view="channels"]');assert.equal(await page.evaluate(()=>window.panel.target),'1');
+ await page.reload();await ready();await page.selectOption('#companion','demoA');await ready();await page.click('[data-view="channels"]');assert.equal(await page.evaluate(()=>window.panel.target),'1');
+ checks.push('last channel reopens after switching views and after a complete page reload');
+ await page.click('[data-view="overview"]');await page.waitForTimeout(20);
+ await page.evaluate(()=>{const base={entry_id:'demoA',entity_id:'binary_sensor.demoA_channel2',message_type:'channel',channel_idx:2,message:'Archiwum podczas zamknięcia',timestamp:new Date().toISOString()};window.demo.archive.push(base,{...base,message:'Druga wiadomość',timestamp:new Date(Date.now()+1).toISOString()},{...base,outgoing:true,message:'Własne nadanie'});window.card.remove();window.demo.archive.push({...base,message:'Trzecia wiadomość',timestamp:new Date(Date.now()+2).toISOString()});window.demo.mount('overview');});await ready();await page.selectOption('#companion','demoA');await ready();
+ await page.evaluate(()=>window.panel.refreshChannelActivity());await page.click('[data-view="channels"]');await page.evaluate(()=>window.panel.refreshChannelActivity());
+ assert.equal(await page.locator('.target[data-id="2"] .channel-unread').innerText(),'3');
+ assert.match(await page.locator('#target-picker option[value="2"]').innerText(),/\(3\)/);
+ await page.click('.target[data-id="2"]');await page.evaluate(()=>window.panel.refreshChannelActivity());assert.equal(await page.locator('.target[data-id="2"] .channel-unread').isVisible(),false);
+ checks.push('unread counts include archived messages while unmounted, exclude own sends and clear only on opening that channel');
+ await page.selectOption('#companion','demoB');await ready();await page.click('.target[data-id="0"]');await page.selectOption('#companion','demoA');await ready();assert.equal(await page.evaluate(()=>window.panel.target),'2');
+ checks.push('remembered channel and read marks are independent for each companion');
+ await page.click('.target[data-id="1"]');
+ await page.evaluate(()=>{const base={entry_id:'demoA',entity_id:'binary_sensor.demoA_channel1',message_type:'channel',channel_idx:1,sender_name:'Długa nazwa nadawcy',timestamp:new Date().toISOString()};window.demo.fire('meshcore_message',{...base,message:'Długa wiadomość sprawdzająca, czy pasek parametrów pozostaje krótki i nie rozciąga się na całą szerokość dymka. '.repeat(2),rx_log_data:[{path_hash_size:2,path_len:4,path:'aabbccdd',snr:12,rssi:-49,route_type:0}]});window.demo.fire('meshcore_message',{...base,outgoing:true,send_id:'right-status',scope:'pl-mz',timestamp:new Date(Date.now()+1).toISOString(),message:'Małe potwierdzenie z prawej',repeater_count:1,rx_log_data:[{path_hash_size:3,path_len:1,path:'aabbcc',snr:13,rssi:-51,route_type:0}]});});
+ const incoming=page.locator('.bubble').filter({hasText:'Długa wiadomość sprawdzająca'}),own=page.locator('.bubble').filter({hasText:'Małe potwierdzenie z prawej'});
+ await page.waitForFunction(()=>window.panel.shadowRoot.querySelector('.message-hash-width')?.textContent==='2b');
+ assert.equal(await incoming.locator('.message-hash-width').innerText(),'2b');
+ const layout=await incoming.evaluate(n=>({bubble:n.clientWidth,pill:n.querySelector('summary').getBoundingClientRect().width}));assert.ok(layout.pill<layout.bubble*.7);
+ const right=await own.evaluate(n=>({b:n.getBoundingClientRect().right,r:n.querySelector('.retransmission-status').getBoundingClientRect().right,size:parseFloat(getComputedStyle(n.querySelector('.retransmission-status')).fontSize)}));assert.ok(right.b-right.r<=16);assert.ok(right.size<=10);
+ checks.push('received packet width is visible, the metadata pill stays compact and the smaller confirmation aligns right');
+ for(const [width,height] of [[1366,768],[390,844],[360,740]]){await page.setViewportSize({width,height});await page.evaluate(()=>new Promise(requestAnimationFrame));const bounds=await incoming.evaluate(n=>({overflow:n.scrollWidth-n.clientWidth,summary:n.querySelector('summary').getBoundingClientRect().top,region:n.querySelector('.message-region').getBoundingClientRect().top}));assert.ok(bounds.overflow<=1);assert.ok(Math.abs(bounds.summary-bounds.region)<=1);}
+ await page.setViewportSize({width:1366,height:768});await page.screenshot({path:path.resolve(__dirname,'../docs/channel-visits-hd.png'),fullPage:true});assert.deepEqual(errors,[]);
+ checks.push('long message metadata fits HD and narrow phone widths');
+ await fs.writeFile(path.resolve(__dirname,'../docs/channel-visits-report.json'),JSON.stringify({date:new Date().toISOString(),checks,scope:'Mock HA/archive in Edge; no physical radio.'},null,2));console.log({passed:checks.length,checks});
+}finally{await browser?.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});

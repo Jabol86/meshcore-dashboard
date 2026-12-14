@@ -75,6 +75,10 @@ def normalize(data: Any, now: float) -> dict | None:
         value = data.get(key)
         if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
             result[key] = value
+    for key in ("path_hash_size", "path_hash_mode"):
+        value = data.get(key)
+        if type(value) is int and 0 <= value <= 3:
+            result[key] = value
     for key in ("ack_received", "repeats_observable", "collecting", "progressive"):
         if isinstance(data.get(key), bool):
             result[key] = data[key]

@@ -1,8 +1,8 @@
-# MeshCore Dashboard 1.7.13
+# MeshCore Dashboard 1.7.14
 
-- Region i RSSI/SNR/hopy są w jednym rzędzie pod wiadomością. Dłuższy region ma pełny opis w podpowiedzi.
-- Zamiast zdania o liczbie retransmisji: `0 ●` podczas nasłuchu, zielona liczba i `✓` po odebraniu retransmisji. To nie jest ACK wszystkich odbiorców. Nieobserwowalny lub brakujący wynik pozostaje oznaczony jako brak danych, bez fikcyjnego zera.
-- Po zakończeniu nasłuchu bez retransmisji pojawia się przycisk `↻` do ręcznego ponowienia. Zachowuje treść (także cytat), kanał i wybór regionu z oryginalnego nadania. Nie zmienia szkicu. Każda próba ma osobny send_id. Stare wiadomości bez zapisanego regionu i zmienione kanały nie są ponawiane na podstawie bieżących preferencji.
-- Zapis ustawień hashy companiona pokazuje animowany stan oczekiwania, a po sprawdzeniu odczytu zielone „✓ Zapisano i potwierdzono”. Błąd ma czerwony komunikat. Udane zapisy nie zaśmiecają historii powiadomień technicznych.
+- Mniejsze potwierdzenie retransmisji przy prawej krawędzi dymka. Pasek regionu i parametrów odbioru nie rozciąga się przez całą wiadomość.
+- Przy parametrach odbioru jest szerokość hasha odebranego pakietu: `1b`, `2b` lub `3b`. Brak danych to `—b`. Nie jest to odczyt aktualnego ustawienia nadajnika.
+- Zakładka Kanały przywraca ostatni otwarty kanał dla wybranego companiona. Wybór jest zapamiętany w tej przeglądarce dla użytkownika HA, także po przeładowaniu.
+- Lista kanałów i selektor na telefonie pokazują liczbę nieprzeczytanych wiadomości z dostępnego archiwum od ostatniego otwarcia kanału. Własne nadania i kolejne raporty tej samej wiadomości nie zwiększają licznika. Otwarcie kanału w widocznym panelu oznacza go jako przeczytany. Przy pierwszej wizycie powstaje punkt odniesienia; poprzednie archiwum nie jest masowo oznaczane jako nowe.
 
-Zaktualizuj w Marketplace/HACS, zrestartuj HA i przeładuj panel. Testy używają atrap HA i Edge; bez fizycznego radia.
+Zaktualizuj w Marketplace/HACS, zrestartuj HA i przeładuj panel. Odtwarzanie wiadomości z czasu zamknięcia panelu wymaga włączonego archiwum integracji. Historia jest ograniczona jego okresem i limitem. Testy używają atrap HA i Edge; bez fizycznego radia.
