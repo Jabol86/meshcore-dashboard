@@ -1,9 +1,9 @@
 {
-  "version": "1.7.17",
+  "version": "1.7.18",
   "python_contract_tests": 16,
   "javascript_model_tests": 44,
-  "browser_scenarios": 17,
-  "browser_scope": "13 base scenarios and 4 appearance scenarios in mock HA/Edge. The appearance suite covers user storage, module/page reloads, preserved form state/grid, local font loading and every view/theme at HD, Full HD and two phone sizes. No real HA boot or physical radio.",
+  "browser_scenarios": 18,
+  "browser_scope": "13 base scenarios and 5 appearance scenarios in mock HA/Edge. Radio default, both Radio brightness modes, preserved preferences/draft/fields, reloads, user isolation and all views at HD, Full HD and two phone sizes. No real HA boot or physical radio.",
   "python_scope": "Home Assistant API contract doubles; no real Home Assistant boot.",
   "physical_radio_tested": false,
   "home_assistant_installation_tested": false,

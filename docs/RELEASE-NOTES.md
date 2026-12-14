@@ -1,17 +1,17 @@
-# MeshCore Dashboard 1.7.17
+# MeshCore Dashboard 1.7.18
 
 ## Polski
 
-Ikona palety w górnym pasku otwiera wybór wyglądu: **Klasyczny**, **Jasny**, **Radiowy**. Wybór jest zapamiętywany w tej przeglądarce osobno dla użytkownika HA. Klasyczny pozostaje domyślny i reaguje na motyw HA; pozostałe wymuszają jasny lub ciemny wygląd tylko w panelu.
+- **Radiowy jest domyślnym motywem**, jeśli w przeglądarce nie zapisano wcześniej wyboru. Istniejące preferencje pozostają zachowane.
+- Radiowy ma własne tryby **Ciemny / Jasny**, wybierane pod ikoną palety → **Wygląd panelu → Tryb Radiowego**.
+- Jasny Radiowy zachowuje Inter, obecny układ, pola i funkcje; kolory RX/TX są dopasowane do jasnego tła. Tryb jest zapamiętywany osobno dla użytkownika HA w przeglądarce.
 
-Radiowy zachowuje obecny układ i funkcje, z kolorami ostatniej propozycji: ciemne płaskie karty, turkusowe RX, bursztynowe TX oraz krój Inter. Czcionka jest w paczce i działa lokalnie. Zmiana wyglądu nie przeładowuje rozmowy ani nie usuwa szkicu.
-
-Zaktualizuj integrację, zrestartuj HA i przeładuj panel. Otwórz ikonę palety i wybierz **Radiowy**, aby włączyć nowy styl.
+Zaktualizuj integrację, zrestartuj HA i przeładuj panel. Jeśli masz zapisany wcześniejszy motyw, wybierz Radiowy pod ikoną palety.
 
 ## English
 
-The palette icon in the top toolbar opens **Classic**, **Light** or **Radio** appearance (Polish labels: Klasyczny, Jasny, Radiowy). The selection is stored in this browser per HA user. Classic stays the default and follows HA's theme; the other options force light/dark styling only inside this panel.
+- **Radio is now the default theme** when the browser has no saved selection. Existing choices remain intact.
+- Radio includes its own **Dark / Light** modes under the palette icon → **Wygląd panelu → Tryb Radiowego**.
+- Radio Light keeps Inter, the current layout, fields and functionality; RX/TX colors are adjusted for a light background. The mode is stored separately per HA user in the browser.
 
-Radio retains the existing layout and features with dark flat cards, cyan RX, amber TX and locally bundled Inter typography. Switching themes does not reload conversations or clear drafts.
-
-Update, restart HA and reload the panel. Use the palette icon and choose **Radiowy** to enable the new style. Inter uses SIL OFL 1.1; the project code remains MIT. Validation uses mock HA/radio data.
+Update, restart HA and reload the panel. If an earlier theme is saved, choose Radio using the palette icon. Tests use mock HA/radio data.

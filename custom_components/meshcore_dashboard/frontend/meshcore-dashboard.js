@@ -18,22 +18,28 @@ function loadRadioFont(){
 export class MeshcoreDashboard extends HTMLElement {
  applyAppearance(){
   const key='meshcore:appearance:v1:'+String(this._hass?.user?.id||'local');
-  if(this.appearanceStorageKey!==key){this.appearanceStorageKey=key;try{const saved=localStorage.getItem(key);this.appearance=['classic','light','radio'].includes(saved)?saved:'classic';}catch{this.appearance='classic';}}
+  if(this.appearanceStorageKey!==key){this.appearanceStorageKey=key;this.radioModeStorageKey='meshcore:radio-mode:v1:'+String(this._hass?.user?.id||'local');try{const saved=localStorage.getItem(key);this.appearance=['classic','light','radio'].includes(saved)?saved:'radio';const mode=localStorage.getItem(this.radioModeStorageKey);this.radioMode=mode==='light'?'light':'dark';}catch{this.appearance='radio';this.radioMode='dark';}}
   if(this.getAttribute('data-theme')!==this.appearance)this.setAttribute('data-theme',this.appearance);
-  const light=this.appearance==='light'||this.appearance==='classic'&&this._hass?.themes?.darkMode===false;
+  if(this.getAttribute('data-radio-mode')!==this.radioMode)this.setAttribute('data-radio-mode',this.radioMode);
+  const light=this.appearance==='light'||this.appearance==='radio'&&this.radioMode==='light'||this.appearance==='classic'&&this._hass?.themes?.darkMode===false;
   if(this.hasAttribute('light')!==light){this.toggleAttribute('light',light);this.drawMesh();}
-  const select=this.$('#appearance-theme');if(select)select.value=this.appearance;
+  const select=this.$('#appearance-theme');if(select)select.value=this.appearance;const modes=this.$('#radio-mode-controls');if(modes)modes.hidden=this.appearance!=='radio';const modeSelect=this.$('#appearance-radio-mode');if(modeSelect)modeSelect.value=this.radioMode;
   if(this.appearance==='radio'&&!this.radioFontRequested){this.radioFontRequested=true;loadRadioFont().then(()=>{if(!this.isConnected)return;const chart=this.$('#chart');if(chart)chart.chartWidth=null;this.renderChart();});}
  }
  setAppearance(theme){
-  this.applyAppearance();this.appearance=['classic','light','radio'].includes(theme)?theme:'classic';
+  this.applyAppearance();this.appearance=['classic','light','radio'].includes(theme)?theme:'radio';
   let saved=true;try{localStorage.setItem(this.appearanceStorageKey,this.appearance);}catch{saved=false;}
   this.applyAppearance();this.text('#appearance-status',saved?'Zapisano wygląd w tej przeglądarce.':'Wygląd zmieniony. Przeglądarka nie pozwala zapisać ustawienia.');
+ }
+ setRadioMode(mode){
+  this.applyAppearance();this.radioMode=mode==='light'?'light':'dark';
+  let saved=true;try{localStorage.setItem(this.radioModeStorageKey,this.radioMode);}catch{saved=false;}
+  this.applyAppearance();this.text('#appearance-status',saved?'Zapisano tryb Radiowego w tej przeglądarce.':'Tryb zmieniony. Przeglądarka nie pozwala zapisać ustawienia.');
  }
  bindAppearance(){
   const open=this.$('#open-appearance'),dialog=this.$('#appearance-dialog');if(!open||!dialog)return;
   open.onclick=()=>{this.applyAppearance();this.text('#appearance-status','');dialog.showModal();};
-  this.$('#appearance-close').onclick=()=>dialog.close();this.$('#appearance-theme').onchange=e=>this.setAppearance(e.target.value);
+  this.$('#appearance-close').onclick=()=>dialog.close();this.$('#appearance-theme').onchange=e=>this.setAppearance(e.target.value);this.$('#appearance-radio-mode').onchange=e=>this.setRadioMode(e.target.value);this.applyAppearance();
  }
 
  get notice(){return this._notice||'';}

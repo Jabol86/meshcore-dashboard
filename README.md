@@ -1,6 +1,6 @@
 # MeshCore Dashboard
 
-**Home Assistant · 1.7.17 · MIT**
+**Home Assistant · 1.7.18 · MIT**
 
 [Polski — pełna instrukcja](docs/INSTALL-PL.md) · [English — complete guide](docs/INSTALL-EN.md) · [Pobierz / Download](https://github.com/Jabol86/meshcore-dashboard/releases/latest)
 
@@ -21,7 +21,7 @@ MeshCore Dashboard to integracja z własnym panelem bocznym Home Assistanta. Umo
 
 Repozytorium dodaje się linkiem; instalacja nie wymaga `panel_custom`, zasobów Lovelace ani osobnej automatyzacji archiwum. [Pełna instrukcja PL](docs/INSTALL-PL.md) opisuje wymagania, trzy metody instalacji, wszystkie zakładki, aktualizację, migrację i rozwiązywanie problemów.
 
-**Wygląd:** ikona palety w górnym pasku → Klasyczny, Jasny albo Radiowy. Wybór zapisuje się w tej przeglądarce per użytkownik HA. Radiowy zachowuje obecny układ i używa turkusu RX, bursztynu TX oraz lokalnego kroju Inter.
+**Wygląd:** ikona palety w górnym pasku → Klasyczny, Jasny albo Radiowy. Wybór zapisuje się w tej przeglądarce per użytkownik HA. Radiowy jest domyślny dla niezapisanych preferencji; ma własny tryb Ciemny/Jasny, zachowuje obecny układ i używa kolorów RX/TX oraz lokalnego kroju Inter.
 
 **Funkcje:** statystyki i historia radia, adverty i discovery, ustawienie hashy 1/2/3 bajty, kanały i regiony, wiadomości prywatne i cytaty, ulubione, ostatni kanał, nieprzeczytane wiadomości, archiwum HA, retransmisje i ręczne ponawianie, RPT/telemetria/konsola/TRACE, graf i mapa sąsiadów, komunikaty techniczne oraz wybór i kolejność parametrów.
 
@@ -37,7 +37,7 @@ MeshCore Dashboard is a Home Assistant integration with its own sidebar panel. I
 
 Add this repository by its link. Installation needs no `panel_custom`, Lovelace resources or separate archive automation. The [complete English guide](docs/INSTALL-EN.md) covers requirements, all three installation methods, every tab, upgrades, migration and troubleshooting.
 
-**Appearance:** palette icon in the top toolbar → Classic, Light or Radio (Polish labels: Klasyczny, Jasny, Radiowy). Selection is stored in this browser per HA user. Radio keeps the current layout with cyan RX, amber TX and locally bundled Inter typography.
+**Appearance:** palette icon in the top toolbar → Classic, Light or Radio (Polish labels: Klasyczny, Jasny, Radiowy). Selection is stored in this browser per HA user. Radio is the default when no preference is saved; it has its own Dark/Light mode, retains the current layout and uses RX/TX colors with locally bundled Inter typography.
 
 **Features:** radio counters/history, adverts/discovery, 1/2/3-byte companion hash setting, channels/regions, private messages/quotes, favorites, last-channel restore, unread counts, HA archive, retransmission indicators/manual resend, RPT telemetry/console/TRACE, neighbor graph/map, technical notifications and configurable metric selection/order.
 

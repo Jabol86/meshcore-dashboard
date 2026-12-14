@@ -383,3 +383,13 @@ button[data-loading]{outline:1px solid var(--blue);opacity:.8}
 .brand>.brand-hex{width:32px;height:32px;flex-shrink:0}.brand-hex .hex-lines{stroke:#f2f4f3}.brand-hex .hex-radio{stroke:#8bce48}.brand-hex .hex-dot{fill:#8bce48}:host([light]) .brand-hex .hex-lines{stroke:#1455df}:host([light]) .brand-hex .hex-radio{stroke:#5eac24}:host([light]) .brand-hex .hex-dot{fill:#5eac24}
 
 :host([data-theme=radio]){color-scheme:dark}:host([data-theme=light]){color-scheme:light}
+#radio-mode-controls{margin-top:12px}
+#appearance-radio-mode{width:100%}
+:host([data-theme=radio][data-radio-mode=light]){--bg:#eef3f6;--surface:#fff;--border:#d1dce4;--text:#172d3b;--muted:#546b7a;--green:#10794c;--blue:#006f88;--amber:#a96100;--red:#bb3445;color-scheme:light}
+:host([data-theme=radio][data-radio-mode=light]) .panel-tabs button{background:#f9fcff}
+:host([data-theme=radio][data-radio-mode=light]) .panel-tabs button.active{background:#def2f6;border-color:#288aa1;box-shadow:inset 0 -2px #0a7890}
+:host([data-theme=radio][data-radio-mode=light]) .target.active{background:#e3f2f6;border-color:#7faebb}
+:host([data-theme=radio][data-radio-mode=light]) #messages .bubble{background:#f0f8fb;border-color:#c2dbe4;border-inline-start-color:var(--blue)}
+:host([data-theme=radio][data-radio-mode=light]) #messages .bubble.outgoing{background:#eef7f1;border-color:#c1d9cb;border-inline-end-color:var(--green)}
+:host([data-theme=radio][data-radio-mode=light]) .message-reception>summary{background:#e4f0f4}
+:host([data-theme=radio][data-radio-mode=light]) .mesh-background{opacity:.5}

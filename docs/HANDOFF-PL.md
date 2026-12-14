@@ -18,7 +18,7 @@ Kontekst jest w plikach, więc nowa sesja nie musi mieć historii poprzedniego c
 
 ## Zapisany stan bazowy
 
-Bieżące wydanie z wyborem trzech motywów to **1.7.17** (bazą porządkowania było 1.7.16): [najnowsze wydanie](https://github.com/Jabol86/meshcore-dashboard/releases/latest). Na polecenie właściciela stare obiekty Release i tagi 1.7.0–1.7.15 są usuwane dopiero po weryfikacji paczek 1.7.16. Historia commitów pozostaje. Starsze sekcje tego dokumentu opisują ustalenia historyczne; przed zmianami sprawdzaj bieżący main i docs/validation.json.
+Bieżące wydanie z domyślnym Radiowym i jego jasnym wariantem to **1.7.18** (bazą porządkowania było 1.7.16): [najnowsze wydanie](https://github.com/Jabol86/meshcore-dashboard/releases/latest). Na polecenie właściciela stare obiekty Release i tagi 1.7.0–1.7.15 są usuwane dopiero po weryfikacji paczek 1.7.16. Historia commitów pozostaje. Starsze sekcje tego dokumentu opisują ustalenia historyczne; przed zmianami sprawdzaj bieżący main i docs/validation.json.
 
 - Cztery zakładki: Przegląd, Kanały, Prywatne, RPT; wielu companionów.
 - Automatycznie rejestrowany panel boczny, bez ręcznego `panel_custom` lub kopiowania zasobów do `www`.
@@ -30,6 +30,11 @@ Bieżące wydanie z wyborem trzech motywów to **1.7.17** (bazą porządkowania 
 - Bot jest całkowicie oddzielony od tej publicznej integracji.
 
 ## Mapa plików
+
+### Wydanie 1.7.18 — Radiowy domyślny, własny tryb jasny
+
+Brak/niepoprawny zapis appearance:v1 wybiera teraz radio (domyślnie dark). Poprawne istniejące preferencje classic/light/radio nie są nadpisywane. Radio ma osobny radio-mode:v1:<user_id> z wartościami dark/light i data-radio-mode na hoście. Pamięć trybu jest niezależna od trzech motywów. Jasny Radiowy nadal ładuje Inter i zachowuje pola/siatki; kolory RX/TX są przyciemnione dla kontrastu na białych kartach. Atrybut light i color-scheme są wyliczane z motywu oraz trybu. Motyw Jasny pozostaje osobną wcześniejszą opcją. Nie zamieniać wszystkich zapisanych wyborów użytkowników na radio. Test appearance-browser obejmuje oba tryby, nowy domyślny i izolację użytkowników.
+
 
 ### Wydanie 1.7.17 — trzy motywy, bez nowego układu
 
