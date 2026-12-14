@@ -20,7 +20,7 @@ export class MeshcoreDashboard extends HTMLElement {
   const select=this.$('#companion-hash-mode');if(!select)return;
   const state=this.hashSetting(),blocked=this.busy||this.sending||this.panelReloading||!this.entry||!this._hass?.user?.is_admin;
   this.text('#companion-hash-current',state.mode==null?'Bieżące ustawienie: nieodczytane':`Bieżące ustawienie: ${state.mode+1} ${state.mode===0?'bajt':'bajty'}`);
-  this.text('#companion-hash-status',!this._hass?.user?.is_admin?'Zmiana i odczyt wymagają konta administratora HA.':state.feedback);
+  this.$('#companion-hash-status').dataset.phase=state.phase||'';this.text('#companion-hash-status',!this._hass?.user?.is_admin?'Zmiana i odczyt wymagają konta administratora HA.':state.feedback);
   select.value=state.draft;select.disabled=!!blocked||state.mode==null;
   this.$('#companion-hash-read').disabled=!!blocked;
   this.$('#companion-hash-save').disabled=!!blocked||state.mode==null||!['0','1','2'].includes(state.draft)||Number(state.draft)===state.mode;
@@ -29,7 +29,7 @@ export class MeshcoreDashboard extends HTMLElement {
   if(this.busy||this.sending||this.panelReloading||!this.entry||!this._hass?.user?.is_admin)return;
   const entry=this.entry,epoch=this.epoch,state=this.hashSetting(),requested=state.draft;
   if(save&&(state.mode==null||!['0','1','2'].includes(requested)||Number(requested)===state.mode))return;
-  this.notice='';this.busy=true;state.feedback=save?'Zapisywanie na companionie…':'Odczytywanie z companiona…';this.updateNotice();
+  this.notice='';this.busy=true;state.phase='pending';state.feedback=save?'Zapisywanie na companionie…':'Odczytywanie z companiona…';this.updateNotice();
   let sent=false;
   try{
    if(save){await this.service('execute_command',{command:`set_path_hash_mode ${requested}`,record_to_console:false},entry);sent=true;}
@@ -37,8 +37,8 @@ export class MeshcoreDashboard extends HTMLElement {
    if(epoch!==this.epoch||entry!==this.entry)return;
    state.mode=mode;state.draft=String(mode);
    if(save&&mode!==Number(requested))throw Error('Odczyt radia nie potwierdził wybranego ustawienia.');
-   state.feedback=save?`Zapisano i potwierdzono: ${mode+1} ${mode===0?'bajt':'bajty'}.`:'Odczytano bieżące ustawienie z radia.';
-  }catch(error){if(epoch===this.epoch&&entry===this.entry){if(!save||sent)state.mode=null;state.feedback=`${sent?'Zapis wysłany, ale bez potwierdzenia. ':''}Błąd: ${error.message}`;this.notice='Błąd ustawienia hashy companiona: '+error.message;}}
+   state.phase='success';state.feedback=save?`✓ Zapisano i potwierdzono: ${mode+1} ${mode===0?'bajt':'bajty'}.`:'Odczytano bieżące ustawienie z radia.';
+  }catch(error){if(epoch===this.epoch&&entry===this.entry){if(!save||sent)state.mode=null;state.phase='error';state.feedback=`${sent?'Zapis wysłany, ale bez potwierdzenia. ':''}Błąd: ${error.message}`;this.notice='Błąd ustawienia hashy companiona: '+error.message;}}
   finally{this.busy=false;if(epoch===this.epoch)this.updateNotice();}
  }
  async discoverCompanion(){if(this.scan||this.busy||this.sending||this.panelReloading||!this.entry)return;if(!this._hass?.user?.is_admin){this.notice='Wyszukiwanie wymaga konta administratora HA.';this.updateNotice();return;}const entry=this.entry,epoch=this.epoch,tag=crypto.getRandomValues(new Uint32Array(1))[0]||1;const bytes=new Uint8Array(4);new DataView(bytes.buffer).setUint32(0,tag,true);const tagHex=[...bytes].map(x=>x.toString(16).padStart(2,'0')).join('');this.scan={entry,tag:tagHex,found:new Set()};this.busy=true;this.notice='Wyszukiwanie nadajników w pobliżu…';this.updateNotice();this.updateCompanionOptions();try{await this.service('execute_command',{command:`send_node_discover_req(255, True, tag=${tag})`,record_to_console:false},entry);if(epoch!==this.epoch||entry!==this.entry)return;this.notice='Wysłano zapytanie. Nasłuchiwanie odpowiedzi przez 15 s…';this.scanTimer=setTimeout(()=>{if(!this.scan)return;const count=this.scan.found.size;this.scan=null;this.notice=count?`Wyszukiwanie zakończone: odpowiedziało ${count} nadajników.`:'Brak odpowiedzi na wyszukiwanie. Sprawdź zasięg i obsługę discovery w firmware; to nie dowodzi braku nadajników.';this.updateNotice();this.updateCompanionOptions();},15000);}catch(e){if(epoch===this.epoch){this.scan=null;this.notice=`Wyszukiwanie: błąd — ${e.message}`;}}finally{this.busy=false;if(epoch===this.epoch){this.updateNotice();this.updateCompanionOptions();}}}
@@ -184,10 +184,11 @@ export class MeshcoreDashboard extends HTMLElement {
   if(['entity_registry_updated','device_registry_updated'].includes(event.event_type)){this.scheduleRegistry(event);return;}
   const d=event.data||{};if(d.message_type==='direct'&&!d.outgoing&&d.pubkey_prefix){const key=`${d.entry_id}/${d.pubkey_prefix.slice(0,12).toLowerCase()}`,scan=this.neighborScans?.get(key);if(scan){if(/OK.*Discover sent/i.test(d.message||'')){scan.confirmed=true;scan.until=Date.now()+60000;}else if(/err|unknown command|not supported/i.test(d.message||'')){scan.error=String(d.message).slice(0,250);scan.until=0;if(d.entry_id===this.entry)this.notice='Błąd odkrywania sąsiadów RPT: '+scan.error;}this.updateNeighborDiscovery();}}if(!this.entry||d.entry_id!==this.entry)return;
   const type=event.event_type,previous=this.transmissions.get(this.entry);
+  const retry=this.retryTask;if(retry?.entry===d.entry_id&&d.message_type==='channel'&&String(d.channel_idx)===retry.target){if(type==='meshcore_message_send_failed')retry.failed=true;if(type==='meshcore_message_sent'&&d.message===retry.message)retry.accepted=true;}
   const latest=recordTransmission(previous,type,d);
   if(latest!==previous){this.transmissions.set(this.entry,latest);this.updateTransmission();}
   if(type==='meshcore_message'&&!d.outgoing)this.pulseMesh('rx');
-  if(type==='meshcore_message_sent'&&d.send_id){this.messages=upsert(this.messages,{...d,outgoing:true,pubkey_prefix:d.pubkey_prefix||d.contact_public_key,timestamp:typeof d.timestamp==='number'?new Date(d.timestamp*1000).toISOString():d.timestamp||new Date().toISOString()});this.queueArchive();this.scheduleMessages();}
+  if(type==='meshcore_message_sent'&&d.send_id){const sent={...d,outgoing:true,...(d.message_type==='channel'?{collecting:true}:{}),pubkey_prefix:d.pubkey_prefix||d.contact_public_key,timestamp:typeof d.timestamp==='number'?new Date(d.timestamp*1000).toISOString():d.timestamp||new Date().toISOString()};this.messages=upsert(this.messages,sent);this.watchCollection(sent);this.queueArchive();this.scheduleMessages();}
   if(type==='meshcore_message_sent'&&(!previous||previous.send_id!==d.send_id))this.pulseMesh('tx');
   if(['meshcore_message','meshcore_delivery_update'].includes(type)){
    const data={...d,cached:false,observation_expired:false};if(event.event_type==='meshcore_delivery_update'&&d.progressive===false)data.collecting=false;
@@ -672,6 +673,32 @@ export class MeshcoreDashboard extends HTMLElement {
    receptions.map((rx,i)=>`<section class="reception-copy"><div><b>Odbiór ${i+1}</b><div class="reception-readings">${this.receptionBadges(rx)}</div></div>${this.receptionRoute(rx,repeaters)}</section>`).join(''):
    this.receptionRoute(first,repeaters));
  }
+ renderRetransmission(node,message){
+  const state=model.retransmissionStatus(message),badge=node.querySelector('.retransmission-status'),retry=node.querySelector('.retry-message');
+  badge.hidden=!state;
+  if(state){
+   node.querySelector('.delivery-status').hidden=true;
+   badge.className='retransmission-status '+state.phase;badge.title=state.label;badge.setAttribute('aria-label',state.label);
+   this.text(badge.querySelector('.retransmission-count'),state.count??'—');
+   this.text(badge.querySelector('.retransmission-mark'),state.phase==='confirmed'?'✓':state.phase==='pending'?'●':'');
+  }else node.querySelector('.delivery-status').hidden=false;
+  retry.hidden=!state?.retry;
+  let valid=true;retry.title='Wyślij ponownie tę treść na tym samym kanale, z pierwotnym wyborem regionu';try{model.retryChannelMessage(message,this.entry,this.channels);}catch(error){valid=false;retry.title=error.message;}
+  retry.disabled=!valid||this.sending||this.busy||this.panelReloading||!this.eventsReady||!!node.retrying;
+  const feedback=node.querySelector('.retry-feedback');feedback.hidden=!node.retryFeedback;this.text(feedback,node.retryFeedback||'');
+ }
+ async retryMessage(message,node){
+  if(this.sending||this.busy||this.panelReloading||!this.eventsReady||node.retrying||!model.retransmissionStatus(message)?.retry)return;
+  try{
+   const call=model.retryChannelMessage(message,this.entry,this.channels);
+   this.pending=null;this.retryTask={entry:this.entry,target:String(message.channel_idx),message:call.data.message};node.retrying=true;node.retryFeedback='Ponowne nadawanie…';this.sending=true;this.renderMessages();this.updateNotice();
+   // A resend is a new send with a new send_id. Keep the original bubble and
+   // the compose draft intact; do not use the current target or region picker.
+   await this._hass.callService('meshcore',call.service,call.data);
+   node.retryFeedback=this.retryTask?.failed?'Radio nie przyjęło ponownego nadania.':this.retryTask?.accepted?'Ponownie przekazano do radia.':'Brak potwierdzenia przyjęcia przez radio.';
+  }catch(error){node.retryFeedback='Błąd ponownego nadania: '+(error.message||error);}
+  finally{this.retryTask=null;node.retrying=false;this.sending=false;this.renderMessages();this.updateNotice();}
+ }
  renderMessages(){
   const container=this.$('#messages');if(!container)return;this.$('#conversation-title').textContent=this.options().find(x=>x.id===this.target)?.name||'Wybierz rozmowę';this.$('#history-notice').textContent=this.target?((this.historyNotice||'')+(this.cacheWarning?' · '+this.cacheWarning:'')):'';
   const live=this.messages.filter(d=>d.entry_id===this.entry&&matches(d,this.mode(),this.target));
@@ -680,7 +707,7 @@ export class MeshcoreDashboard extends HTMLElement {
   if(!rows.length){container.messageNodes=null;this.html(container,`<div class="empty">${this.target?'Brak wiadomości. Nowe pojawią się na żywo.':'Wybierz odbiorcę z listy.'}</div>`);return;}
   if(!container.messageNodes){container.replaceChildren();container.renderedHTML=null;container.messageNodes=new Map();}
   const keys=new Set();let cursor=container.firstElementChild;
-  for(const d of rows){const key=d.history?`h/${d.entity_id}/${d.timestamp}/${d.message}`:`m/${d.send_id||d.entity_id+'/'+d.timestamp}`;keys.add(key);let node=container.messageNodes.get(key);if(!node){node=document.createElement('article');node.innerHTML=`<div class="bubble-head"><b></b><time></time><button type="button" class="quote-message" hidden>${icon('mdi:reply-outline')} Cytuj</button></div><blockquote class="chat-quote bubble-quote" hidden><b></b><span></span></blockquote><p class="message-text"></p><small class="delivery-status"></small><small class="message-region"></small><details><summary></summary><div class="rx-copies"></div></details>`;node.querySelector('.quote-message').onclick=()=>this.selectMessageQuote(node.messageSource);container.messageNodes.set(key,node);}
+  for(const d of rows){const key=d.history?`h/${d.entity_id}/${d.timestamp}/${d.message}`:`m/${d.send_id||d.entity_id+'/'+d.timestamp}`;keys.add(key);let node=container.messageNodes.get(key);if(!node){node=document.createElement('article');node.innerHTML=`<div class="bubble-head"><b></b><time></time><button type="button" class="quote-message" hidden>${icon('mdi:reply-outline')} Cytuj</button></div><blockquote class="chat-quote bubble-quote" hidden><b></b><span></span></blockquote><p class="message-text"></p><div class="delivery-row"><small class="delivery-status"></small><span class="retransmission-status" role="status" aria-live="polite"><b class="retransmission-count"></b><span class="retransmission-mark" aria-hidden="true"></span></span><button type="button" class="retry-message" title="Wyślij tę wiadomość ponownie" aria-label="Wyślij tę wiadomość ponownie" hidden>↻</button><small class="retry-feedback" role="status"></small></div><div class="message-meta"><small class="message-region"></small><details><summary></summary><div class="rx-copies"></div></details></div>`;node.querySelector('.quote-message').onclick=()=>this.selectMessageQuote(node.messageSource);node.querySelector('.retry-message').onclick=()=>this.retryMessage(node.messageSource,node);container.messageNodes.set(key,node);}
    const incoming=(!d.history||d.structured)&&!d.outgoing;
    if(node.messageSource!==d||(incoming||d.rx_log_data?.length)&&node.routeContacts!==this.contacts){
     node.messageSource=d;node.routeContacts=this.contacts;node.className='bubble'+(d.outgoing?' outgoing':'');
@@ -698,6 +725,7 @@ export class MeshcoreDashboard extends HTMLElement {
     regionNode.hidden=!region;if(region){this.text(regionNode,region.label);regionNode.title=region.title;regionNode.classList.toggle('unknown',!region.known);}
     this.renderReception(node,d,incoming);
    }
+   this.renderRetransmission(node,d);
    if(node!==cursor){const fresh=!node.isConnected;container.insertBefore(node,cursor);if(fresh&&!d.history&&!d.cached&&!matchMedia('(prefers-reduced-motion: reduce)').matches)node.animate([{opacity:0,transform:`translateY(8px) translateX(${d.outgoing?'6':'-6'}px)`},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});}cursor=node.nextElementSibling;
   }
   for(const [key,node] of container.messageNodes)if(!keys.has(key)){node.remove();container.messageNodes.delete(key);}if(near&&rows.length>previousCount)container.scrollTop=container.scrollHeight;

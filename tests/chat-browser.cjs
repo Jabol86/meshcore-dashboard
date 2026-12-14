@@ -12,7 +12,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  checks.push('received packet region and missing historical metadata remain distinct');
  await page.selectOption('#channel-scope-mode','preset:pl-mz');await page.fill('#draft','Odpowiedź na kanale');await page.click('#send');await ready();
  const own=page.locator('.bubble.outgoing').last();assert.equal(await own.locator('.message-region').innerText(),'Region: #pl-mz');
- assert.match(await own.locator('.delivery-status').innerText(),/odebrane retransmisje: 2/);
+ assert.equal(await own.locator('.retransmission-count').innerText(),'2');assert.equal(await own.locator('.retransmission-status').getAttribute('class'),'retransmission-status confirmed');
  await page.selectOption('#channel-scope-mode','preset:waw');assert.equal(await own.locator('.message-region').innerText(),'Region: #pl-mz');
  checks.push('own region is tied to the send and survives later channel preference changes');
  const style=await page.locator('.bubble:not(.outgoing)').first().evaluate(node=>({sender:parseFloat(getComputedStyle(node.querySelector('.bubble-head>b')).fontSize),body:parseFloat(getComputedStyle(node.querySelector('.message-text')).fontSize),border:getComputedStyle(node).borderLeftWidth}));

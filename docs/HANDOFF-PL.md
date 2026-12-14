@@ -31,6 +31,15 @@ Na moment utworzenia tego dokumentu opublikowano **1.7.6**: <https://github.com/
 
 ## Mapa plików
 
+### Aktualizacja 1.7.13 — retransmisje, ponawianie i feedback ustawień
+
+- `retransmissionStatus()` rozdziela pending (0 i czerwona pulsująca kropka), confirmed (liczba i zielony ptaszek), empty (zero/niepełny raport i ręczny retry), unknown (brak danych). Potwierdzenie retransmisji nie jest ACK odbiorców. Brak danych nie jest zerem. Wiadomości prywatne zachowują status ACK.
+- `retryChannelMessage()` wymaga własnej wiadomości kanałowej, tego samego entry_id, dostępnego niezmienionego kanału oraz zapisanego `scope`. Null oznacza pierwotny wybór domyślnego regionu radia, nie dowód konkretnego zakresu. Nie pobiera bieżącego regionu z selektora. `retryMessage()` nie narusza szkicu ani cytatu, blokuje dwuklik, zachowuje stary dymek i tworzy nowe nadanie. Nie ma automatycznego retry. Odróżnia przyjęcie przez radio od samego zakończenia wywołania usługi.
+- Zdarzenie message_sent od razu rozpoczyna lokalny nasłuch 30 s; końcowe delivery_update usuwa timer. Licznik z co najmniej jedną odebraną kopią pozostaje confirmed również bez końcowego raportu.
+- `message-meta` umieszcza region i zwijane parametry odbioru w jednym rzędzie. Zapis hashy ma lokalny phase pending/success/error z kolorem i animacją, respektującą reduced-motion. Sukces pozostaje poza trwałymi powiadomieniami.
+- Nowe scenariusze w `tests/retransmission-browser.cjs`; przypadki brzegowe modelu w `tests/message-region.test.js`.
+
+
 ### Aktualizacja 1.7.12 — ustawienie hashy w panelu
 
 W **Przegląd → Opcje companiona → Hashe ścieżki companiona** dostępny jest odczyt, wybór 1/2/3 bajtów i jawny zapis. Otwarcie okna wykonuje wyłącznie `send_device_query`; akceptujemy tylko jawne `path_hash_mode` 0/1/2. Nie używamy `get_path_hash_mode` do UI, ponieważ SDK potrafi zwrócić domyślne 0 po błędzie. Zapis to `set_path_hash_mode N` oraz ponowny `send_device_query` i porównanie wyniku. Stan i polecenia są przypisane do entry_id; brak admina, błędny odczyt i nieobsługiwany firmware blokują zapis. Zmiana selecta niczego nie wysyła. Ustawienie nie modyfikuje szerokości TRACE. `tests/companion-settings-browser.cjs` sprawdza te przypadki na atrapie.

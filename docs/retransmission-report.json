@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-14T10:08:33.631Z",
+  "checks": [
+    "pending zero/red dot becomes a green count/check only after a received retransmission",
+    "manual retry prevents double clicks, preserves channel/scope and leaves the draft and original bubble intact",
+    "radio rejection produces feedback without claiming a successful resend",
+    "region and RSSI/SNR/hops remain in one row on HD and narrow phones without bubble overflow"
+  ],
+  "scope": "Mock HA in Edge; no physical radio."
+}

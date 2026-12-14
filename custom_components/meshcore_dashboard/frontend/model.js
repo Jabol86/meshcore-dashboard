@@ -1,8 +1,28 @@
-export const VERSION='1.7.12';
+export const VERSION='1.7.13';
 export function companionHashMode(response){
  const mode=response?.path_hash_mode;
  if(!Number.isInteger(mode)||mode<0||mode>2)throw Error('Firmware nie zwrócił obsługiwanego trybu hashy. Sprawdź wersję firmware i integracji MeshCore.');
  return mode;
+}
+export function retransmissionStatus(message,now=Date.now()){
+ if(!message.outgoing||message.message_type!=='channel')return null;
+ const reported=message.repeater_count,logged=Array.isArray(message.rx_log_data)?message.rx_log_data.length:null;
+ const count=Number.isInteger(reported)&&reported>=0?Math.max(reported,logged??0):logged;
+ const expired=message.observation_expired||((message.collecting||message.progressive)&&now-epochSeconds(message.timestamp)*1000>60000);
+ const waiting=!!(message.collecting||message.progressive)&&!expired;
+ if(count>0)return {phase:'confirmed',count,retry:false,label:`Odebrane retransmisje: ${count}. To nie jest ACK odbiorców.${waiting?' Nasłuch nadal trwa.':''}`};
+ if(message.repeats_observable===false)return {phase:'unknown',count:null,retry:false,label:'Radio nie udostępnia obserwacji retransmisji tej wiadomości.'};
+ if(waiting)return {phase:'pending',count:0,retry:false,label:'Nie odebrano jeszcze retransmisji. Nasłuch trwa.'};
+ if(count===0||expired)return {phase:'empty',count:count===0?0:null,retry:true,label:expired?'Nasłuch zakończony bez końcowego raportu. Brak retransmisji nie oznacza braku odbiorców.':'Nie odebrano retransmisji. Brak retransmisji nie oznacza braku odbiorców.'};
+ return {phase:'unknown',count:null,retry:false,label:'Brak danych o retransmisjach tej wiadomości.'};
+}
+export function retryChannelMessage(message,entry,channels){
+ if(!message.outgoing||message.message_type!=='channel'||message.entry_id!==entry)throw Error('Wybierz companiona, z którego nadano wiadomość.');
+ if(!Object.hasOwn(message,'scope'))throw Error('Brak zapisanego regionu nadania. Skopiuj treść i wybierz region przed wysłaniem.');
+ const target=String(message.channel_idx),channel=channels.find(c=>c.id===target);
+ if(!channel||(message.channel&&message.channel!==channel.name))throw Error('Kanał tej wiadomości nie jest już dostępny albo został zmieniony.');
+ if(message.scope!==null&&typeof message.scope!=='string')throw Error('Nieprawidłowy zapis regionu wiadomości.');
+ return sendData(entry,'channel',target,message.message,channels,message.scope||'');
 }
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],

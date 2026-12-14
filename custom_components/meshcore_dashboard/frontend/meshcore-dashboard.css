@@ -312,3 +312,25 @@ button[data-loading]{outline:1px solid var(--blue);opacity:.8}
 .companion-hash-controls button{min-height:34px;font-size:11px}
 #companion-hash-status{font-size:11px;margin:7px 0;overflow-wrap:anywhere}
 .companion-hash-settings>small{font-size:10px;line-height:1.5}
+#messages .message-meta{display:flex;align-items:flex-start;gap:4px;max-width:100%;margin-top:6px;min-width:0}
+#messages .message-meta .message-region{margin:0;flex:0 1 auto;min-width:0;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;padding:2px 4px;line-height:16px}
+#messages .message-meta .message-reception{margin:0;min-width:0;flex:1 1 auto}
+#messages .message-meta .message-reception>summary{white-space:nowrap;display:flex;gap:4px;font-size:9px;min-height:22px;padding:2px 5px;line-height:16px}
+#messages .message-meta .message-reception>summary span{white-space:nowrap}
+#messages .message-meta .rx-copies{min-width:0;overflow-wrap:anywhere}
+#messages .delivery-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px}
+#messages .delivery-row .delivery-status{margin:0}
+.retransmission-status{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:2px 6px;border-radius:4px;background:var(--bg);font-size:12px;font-variant-numeric:tabular-nums}
+.retransmission-status.confirmed{color:var(--green)}
+.retransmission-status.pending,.retransmission-status.empty{color:var(--red)}
+.retransmission-status.unknown{color:var(--muted)}
+.retransmission-status.pending .retransmission-mark{font-size:10px;animation:mesh-reception-pulse 1.2s ease-in-out infinite}
+#messages .retry-message{min-height:26px;min-width:28px;padding:1px 5px;font:20px/1 system-ui;color:var(--blue)}
+#messages .retry-feedback{font-size:10px;max-width:100%;overflow-wrap:anywhere}
+#companion-hash-status[data-phase]{padding:6px 8px;border-radius:5px}
+#companion-hash-status[data-phase=success]{color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent);animation:mesh-setting-result .4s ease-out}
+#companion-hash-status[data-phase=error]{color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+#companion-hash-status[data-phase=pending]{color:var(--amber);animation:mesh-reception-pulse 1.2s ease-in-out infinite}
+@keyframes mesh-reception-pulse{50%{opacity:.45}}
+@keyframes mesh-setting-result{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.retransmission-status.pending .retransmission-mark,#companion-hash-status[data-phase]{animation:none}}

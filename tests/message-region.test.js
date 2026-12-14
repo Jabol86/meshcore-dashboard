@@ -1,6 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {messageRegion,delivery,upsert,companionHashMode} from '../custom_components/meshcore_dashboard/frontend/model.js';
+import {messageRegion,delivery,upsert,companionHashMode,retransmissionStatus,retryChannelMessage} from '../custom_components/meshcore_dashboard/frontend/model.js';
+
+test('retransmission badge separates waiting, observed, absent and unavailable reports',()=>{
+ const now=Date.now(),base={outgoing:true,message_type:'channel',timestamp:new Date(now).toISOString()};
+ assert.deepEqual([retransmissionStatus({...base,collecting:true},now).phase,retransmissionStatus({...base,collecting:true},now).count],['pending',0]);
+ assert.equal(retransmissionStatus({...base,collecting:true,repeater_count:1},now).phase,'confirmed');
+ assert.equal(retransmissionStatus({...base,repeater_count:0},now).retry,true);
+ assert.equal(retransmissionStatus({...base,collecting:true,observation_expired:true},now).count,null);
+ assert.equal(retransmissionStatus({...base,repeats_observable:false},now).retry,false);
+ assert.equal(retransmissionStatus(base,now).count,null);
+ assert.equal(retransmissionStatus({...base,collecting:true,timestamp:new Date(now-61000).toISOString()},now).phase,'empty');
+ assert.equal(retransmissionStatus({...base,observation_expired:true,repeater_count:2},now).phase,'confirmed');
+ assert.equal(retransmissionStatus({...base,message_type:'direct',ack_received:true}),null);
+});
+
+test('manual resend preserves the original channel and scope and refuses another companion or missing metadata',()=>{
+ const base={entry_id:'a',outgoing:true,message_type:'channel',channel_idx:0,channel:'#test',message:'> Anna: Cytat\nOdpowiadam',scope:'pl-mz'},channels=[{id:'0',name:'#test'}];
+ const call=retryChannelMessage(base,'a',channels);
+ assert.equal(call.data.channel_idx,0);assert.equal(call.data.scope,'pl-mz');assert.equal(call.data.message,base.message);
+ assert.equal('scope' in retryChannelMessage({...base,scope:null},'a',channels).data,false);
+ assert.throws(()=>retryChannelMessage(base,'b',channels),/companiona/);
+ assert.throws(()=>retryChannelMessage(base,'a',[{id:'0',name:'#nowy'}]),/zmieniony/);
+ const missing={...base};delete missing.scope;assert.throws(()=>retryChannelMessage(missing,'a',channels),/regionu/);
+});
 
 test('companion hash mode requires an explicit firmware reading, never defaults to one byte',()=>{
  for(const mode of [0,1,2])assert.equal(companionHashMode({path_hash_mode:mode}),mode);

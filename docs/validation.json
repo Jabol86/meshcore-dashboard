@@ -1,9 +1,9 @@
 {
-  "version": "1.7.12",
+  "version": "1.7.13",
   "python_contract_tests": 15,
-  "javascript_model_tests": 41,
-  "browser_scenarios": 50,
-  "browser_scope": "Eight mock HA browser suites in Edge, including companion hash-mode settings. Seven chat/regression suites validated 1.7.11; base and companion settings suites validated again on 1.7.12. No real radio or HA boot.",
+  "javascript_model_tests": 43,
+  "browser_scenarios": 32,
+  "browser_scope": "32 affected scenarios: base 13, UX 8, chat 3, companion settings 4, retransmissions 4. Mock HA in Edge, HD/Full HD and phone widths. Other suites last validated for 1.7.11/1.7.12. Backend unchanged from the 17-test baseline; no real radio or HA boot.",
   "python_scope": "Home Assistant API contract doubles; no real Home Assistant boot.",
   "physical_radio_tested": false,
   "home_assistant_installation_tested": false,

@@ -1,9 +1,8 @@
-# MeshCore Dashboard 1.7.12
+# MeshCore Dashboard 1.7.13
 
-- **Przegląd → Opcje companiona → Hashe ścieżki companiona**: odczyt bieżącej szerokości, wybór 1/2/3 bajtów i jawny zapis na wybranym companionie. Po zapisie panel ponownie odczytuje ustawienie, aby je potwierdzić. Brak obsługi firmware nie jest zastępowany domyślną wartością.
-- Większe, kolorowe nazwy nadawców oddzielone od treści; wyraźniejsze granice dymków przy zachowaniu obecnego motywu.
-- Czytelny opis „Nadano · odebrane retransmisje: 1”. Liczba nie oznacza ACK ani liczby różnych repeaterów.
-- Region przy wiadomości kanałowej: region wybrany podczas nadania lub zakres rozpoznany w odebranych pakietach. Brak informacji i nierozpoznany region są oznaczane osobno. Region nie określa lokalizacji nadawcy ani gwarantowanego zakresu pierwotnego nadania.
-- Archiwum HA zachowuje nazwy regionów i metadane zakresu także przy zamkniętym panelu. Starszych zapisów pozbawionych tych danych nie da się uzupełnić automatycznie.
+- Region i RSSI/SNR/hopy są w jednym rzędzie pod wiadomością. Dłuższy region ma pełny opis w podpowiedzi.
+- Zamiast zdania o liczbie retransmisji: `0 ●` podczas nasłuchu, zielona liczba i `✓` po odebraniu retransmisji. To nie jest ACK wszystkich odbiorców. Nieobserwowalny lub brakujący wynik pozostaje oznaczony jako brak danych, bez fikcyjnego zera.
+- Po zakończeniu nasłuchu bez retransmisji pojawia się przycisk `↻` do ręcznego ponowienia. Zachowuje treść (także cytat), kanał i wybór regionu z oryginalnego nadania. Nie zmienia szkicu. Każda próba ma osobny send_id. Stare wiadomości bez zapisanego regionu i zmienione kanały nie są ponawiane na podstawie bieżących preferencji.
+- Zapis ustawień hashy companiona pokazuje animowany stan oczekiwania, a po sprawdzeniu odczytu zielone „✓ Zapisano i potwierdzono”. Błąd ma czerwony komunikat. Udane zapisy nie zaśmiecają historii powiadomień technicznych.
 
-Pobierz aktualizację w Marketplace/HACS, zrestartuj Home Assistant i przeładuj panel. Zmiany sprawdzono na atrapach HA i w Edge; bez testu fizycznego radia.
+Zaktualizuj w Marketplace/HACS, zrestartuj HA i przeładuj panel. Testy używają atrap HA i Edge; bez fizycznego radia.
