@@ -1,6 +1,6 @@
 # MeshCore Dashboard — instalacja i obsługa
 
-**Wersja 1.7.16 · [English](INSTALL-EN.md) · [Strona projektu](../README.md)**
+**Wersja 1.7.17 · [English](INSTALL-EN.md) · [Strona projektu](../README.md)**
 
 ## 1. Co instalujesz
 
@@ -61,14 +61,14 @@ Jeżeli Twoja instalacja używa HACS: **HACS → ⋮ → Niestandardowe repozyto
 ### C. Instalacja ręczna
 
 1. Otwórz [aktualne wydanie](https://github.com/Jabol86/meshcore-dashboard/releases/latest).
-2. Pobierz **`meshcore-dashboard-1.7.16.zip`** — paczkę do instalacji ręcznej.
+2. Pobierz **`meshcore-dashboard-1.7.17.zip`** — paczkę do instalacji ręcznej.
 3. Rozpakuj i skopiuj katalog `custom_components/meshcore_dashboard` do katalogu konfiguracyjnego HA, tak aby plik manifestu znalazł się tutaj:
 
    ```text
    /config/custom_components/meshcore_dashboard/manifest.json
    ```
 
-4. Nie twórz dodatkowego poziomu `meshcore-dashboard-1.7.16/custom_components/...` wewnątrz `custom_components`.
+4. Nie twórz dodatkowego poziomu `meshcore-dashboard-1.7.17/custom_components/...` wewnątrz `custom_components`.
 5. Zrestartuj HA i skonfiguruj integrację.
 
 `meshcore_dashboard.zip` jest osobną paczką dla Marketplace/HACS: ma pliki komponentu bezpośrednio w głównym katalogu ZIP. `checksums.txt` zawiera SHA-256 obu paczek. Archiwa „Source code” z GitHuba nie są dedykowanymi paczkami instalacyjnymi.
@@ -92,6 +92,11 @@ Jeżeli Twoja instalacja używa HACS: **HACS → ⋮ → Niestandardowe repozyto
 Panel i archiwum rejestrują się automatycznie. Nie dodawaj wpisu `panel_custom`, zasobu Lovelace, plików do `www` ani automatyzacji archiwum. Opcje integracji można później zmienić w **Urządzenia i usługi → MeshCore Dashboard → Konfiguruj**.
 
 ## 6. Funkcje i obsługa
+
+### Trzy motywy wyglądu
+
+Kliknij ikonę palety w górnym pasku → **Wygląd panelu**. Dostępne są **Klasyczny** (dotychczasowy, zgodny z jasnym/ciemnym motywem HA), **Jasny** (białe karty i granatowo-turkusowe akcenty) oraz **Radiowy** (ciemne płaskie karty, turkus RX, bursztyn TX i Inter). Wybór jest natychmiastowy i zapisuje się w tej przeglądarce, osobno dla użytkownika HA. Nie zmienia motywu całego Home Assistanta, układu kart, pól, opcji, szkicu, kanału ani ustawień radia. Domyślny pozostaje Klasyczny. Inter jest w paczce i nie wymaga zewnętrznego serwera czcionek.
+
 
 ### Przegląd i companion
 

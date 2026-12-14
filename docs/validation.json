@@ -1,9 +1,9 @@
 {
-  "version": "1.7.16",
+  "version": "1.7.17",
   "python_contract_tests": 16,
   "javascript_model_tests": 44,
-  "browser_scenarios": 13,
-  "browser_scope": "Base mock HA browser suite in Edge after the Hex header update. Bilingual local-link audit, PNG dimensions and manual ZIP contents checked. Cleanup tests use a fake GitHub API; no radio or real HA boot.",
+  "browser_scenarios": 17,
+  "browser_scope": "13 base scenarios and 4 appearance scenarios in mock HA/Edge. The appearance suite covers user storage, module/page reloads, preserved form state/grid, local font loading and every view/theme at HD, Full HD and two phone sizes. No real HA boot or physical radio.",
   "python_scope": "Home Assistant API contract doubles; no real Home Assistant boot.",
   "physical_radio_tested": false,
   "home_assistant_installation_tested": false,

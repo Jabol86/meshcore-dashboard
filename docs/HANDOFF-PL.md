@@ -18,7 +18,7 @@ Kontekst jest w plikach, więc nowa sesja nie musi mieć historii poprzedniego c
 
 ## Zapisany stan bazowy
 
-Aktualne uporządkowane wydanie to **1.7.16**: [najnowsze wydanie](https://github.com/Jabol86/meshcore-dashboard/releases/latest). Na polecenie właściciela stare obiekty Release i tagi 1.7.0–1.7.15 są usuwane dopiero po weryfikacji paczek 1.7.16. Historia commitów pozostaje. Starsze sekcje tego dokumentu opisują ustalenia historyczne; przed zmianami sprawdzaj bieżący main i docs/validation.json.
+Bieżące wydanie z wyborem trzech motywów to **1.7.17** (bazą porządkowania było 1.7.16): [najnowsze wydanie](https://github.com/Jabol86/meshcore-dashboard/releases/latest). Na polecenie właściciela stare obiekty Release i tagi 1.7.0–1.7.15 są usuwane dopiero po weryfikacji paczek 1.7.16. Historia commitów pozostaje. Starsze sekcje tego dokumentu opisują ustalenia historyczne; przed zmianami sprawdzaj bieżący main i docs/validation.json.
 
 - Cztery zakładki: Przegląd, Kanały, Prywatne, RPT; wielu companionów.
 - Automatycznie rejestrowany panel boczny, bez ręcznego `panel_custom` lub kopiowania zasobów do `www`.
@@ -30,6 +30,13 @@ Aktualne uporządkowane wydanie to **1.7.16**: [najnowsze wydanie](https://githu
 - Bot jest całkowicie oddzielony od tej publicznej integracji.
 
 ## Mapa plików
+
+### Wydanie 1.7.17 — trzy motywy, bez nowego układu
+
+Ikona palety otwiera appearance-dialog z trzema opcjami classic/light/radio. Klasyczny jest domyślny i śledzi HA darkMode; Jasny wymusza light wewnątrz panelu, Radiowy wymusza ciemny. applyAppearance ustawia data-theme i light, bez renderowania całego panelu. Pamięć: meshcore:appearance:v1:<user_id>, wspólna dla companionów i zakładek w danej przeglądarce. Nie dodawać motywu do konfiguracji radia ani nie kasować szkiców przy zmianie. CSS zmienia tylko prezentację; istniejące siatki, rozmiary i formularze pozostają.
+
+Radiowy: InterVariable.woff2 z rsms/inter, commit 353b61b9f4430d5f420d56605a6e7993e0941470, niezmodyfikowany, z SIL OFL 1.1 w frontend/fonts/Inter-LICENSE.txt. FontFace ładuje go lokalnie raz i współdzieli przez document.fonts po przeładowaniu modułu. Nazwa family może być zwracana z cudzysłowami — normalizować przy dopasowaniu. Brak pliku/fontu ma zostawić czytelny systemowy fallback. Nie pobierać czcionek z Google/CDN w czasie działania. Testy: tests/appearance-browser.cjs obejmują zapis, użytkowników, szkic i pola, font oraz 4 widoki × 3 motywy × rozmiary ekranów. Sprzątanie wydań 1.7.16 było jednorazowe i w następnych wersjach jest nieaktywne.
+
 
 ### Wydanie porządkowe 1.7.16
 

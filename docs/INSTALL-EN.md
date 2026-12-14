@@ -1,6 +1,6 @@
 # MeshCore Dashboard — installation and usage
 
-**Version 1.7.16 · [Polski](INSTALL-PL.md) · [Project home](../README.md)**
+**Version 1.7.17 · [Polski](INSTALL-PL.md) · [Project home](../README.md)**
 
 ## 1. What you install
 
@@ -61,14 +61,14 @@ If your installation uses HACS: **HACS → ⋮ → Custom repositories**. Add `h
 ### C. Manual installation
 
 1. Open the [latest release](https://github.com/Jabol86/meshcore-dashboard/releases/latest).
-2. Download **`meshcore-dashboard-1.7.16.zip`**, the manual-install package.
+2. Download **`meshcore-dashboard-1.7.17.zip`**, the manual-install package.
 3. Extract and copy `custom_components/meshcore_dashboard` into your HA configuration folder. The manifest must end up at:
 
    ```text
    /config/custom_components/meshcore_dashboard/manifest.json
    ```
 
-4. Do not leave an extra `meshcore-dashboard-1.7.16/custom_components/...` directory level inside `custom_components`.
+4. Do not leave an extra `meshcore-dashboard-1.7.17/custom_components/...` directory level inside `custom_components`.
 5. Restart HA and configure the integration.
 
 `meshcore_dashboard.zip` is a different package for Marketplace/HACS: component files are at the ZIP root. `checksums.txt` contains SHA-256 checksums for both packages. GitHub's automatic “Source code” archives are not the dedicated installation packages.
@@ -92,6 +92,11 @@ If your installation uses HACS: **HACS → ⋮ → Custom repositories**. Add `h
 The panel and archive register automatically. Do not add `panel_custom`, Lovelace resources, files under `www`, or an archive automation. Change integration options later under **Devices & services → MeshCore Dashboard → Configure**.
 
 ## 6. Features and controls
+
+### Three appearance themes
+
+Use the palette icon in the top toolbar → **Wygląd panelu**. Select **Klasyczny** (Classic, the previous appearance following HA light/dark mode), **Jasny** (Light, white cards and navy/teal accents) or **Radiowy** (Radio, dark flat cards, cyan RX, amber TX and Inter). The choice applies immediately and is stored in this browser per HA user. It does not change the overall HA theme, card layout, fields/options, draft, selected channel or radio configuration. Classic remains the default. Inter is bundled locally and needs no external font server.
+
 
 ### Overview — Przegląd
 

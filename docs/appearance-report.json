@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-14T13:46:47.289Z",
+  "checks": [
+    "Radio changes only appearance, preserves fields/options/draft/grid and uses the locally bundled Inter font",
+    "Classic follows the HA theme while Light and Radio override it only inside the panel",
+    "choice survives module/page reloads and remains separate for each HA user",
+    "all three themes and all four existing views fit HD, Full HD and two phone sizes without page overflow"
+  ],
+  "scope": "Mock HA in Edge. No real HA installation or physical radio."
+}

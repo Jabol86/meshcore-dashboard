@@ -4,8 +4,37 @@ const [model,views]=await Promise.all([import(assetURL('./model.js')),import(ass
 const {VERSION,METRICS,esc,time,metricEntity,entries,contacts,channels,upsert,matches,delivery,sendData,format,command,rates,path,tracePath,chartValue,chartPoints,radioQuality,recordTransmission,lastTransmission,radioTextPacket,matchDirectReception,directReception,channelReception,repeaterHops,hopLabel,technicalNotice,filterContacts,contactType,neighborData,metricChoices,appendTraceHop,discoveryRemaining,suggestRepeaters,traceToken,replaceTraceName,coordinates,traceSequence,hexMesh,traceReadings}=model;
 const {shell,icon,titles}=views;
 const receptionNumber=new Intl.NumberFormat('pl-PL',{maximumFractionDigits:2});
+let radioFont;
+function loadRadioFont(){
+ if(typeof FontFace==='undefined'||!document.fonts)return Promise.resolve();
+ if(!radioFont){
+  const existing=[...document.fonts].find(face=>face.family.replace(/[\"']/g,'')==='MeshCore Inter');
+  const face=existing||new FontFace('MeshCore Inter',`url("${assetURL('./fonts/InterVariable.woff2')}") format("woff2")`,{weight:'100 900',style:'normal',display:'swap'});
+  radioFont=face.load().then(loaded=>{if(!existing)document.fonts.add(loaded);}).catch(()=>{radioFont=null;});
+ }
+ return radioFont;
+}
 
 export class MeshcoreDashboard extends HTMLElement {
+ applyAppearance(){
+  const key='meshcore:appearance:v1:'+String(this._hass?.user?.id||'local');
+  if(this.appearanceStorageKey!==key){this.appearanceStorageKey=key;try{const saved=localStorage.getItem(key);this.appearance=['classic','light','radio'].includes(saved)?saved:'classic';}catch{this.appearance='classic';}}
+  if(this.getAttribute('data-theme')!==this.appearance)this.setAttribute('data-theme',this.appearance);
+  const light=this.appearance==='light'||this.appearance==='classic'&&this._hass?.themes?.darkMode===false;
+  if(this.hasAttribute('light')!==light){this.toggleAttribute('light',light);this.drawMesh();}
+  const select=this.$('#appearance-theme');if(select)select.value=this.appearance;
+  if(this.appearance==='radio'&&!this.radioFontRequested){this.radioFontRequested=true;loadRadioFont().then(()=>{if(!this.isConnected)return;const chart=this.$('#chart');if(chart)chart.chartWidth=null;this.renderChart();});}
+ }
+ setAppearance(theme){
+  this.applyAppearance();this.appearance=['classic','light','radio'].includes(theme)?theme:'classic';
+  let saved=true;try{localStorage.setItem(this.appearanceStorageKey,this.appearance);}catch{saved=false;}
+  this.applyAppearance();this.text('#appearance-status',saved?'Zapisano wygląd w tej przeglądarce.':'Wygląd zmieniony. Przeglądarka nie pozwala zapisać ustawienia.');
+ }
+ bindAppearance(){
+  const open=this.$('#open-appearance'),dialog=this.$('#appearance-dialog');if(!open||!dialog)return;
+  open.onclick=()=>{this.applyAppearance();this.text('#appearance-status','');dialog.showModal();};
+  this.$('#appearance-close').onclick=()=>dialog.close();this.$('#appearance-theme').onchange=e=>this.setAppearance(e.target.value);
+ }
 
  get notice(){return this._notice||'';}
  set notice(value){const text=String(value||'');if(text===this._notice)return;this._notice=text;if(!text||/…$/.test(text)||!technicalNotice(text))return;this.ensureNotices();const item={id:crypto.randomUUID(),text:text.slice(0,1200),at:Date.now(),entry:this.entry||'',name:this.entries?.().find(x=>x.id===this.entry)?.name||'MeshCore',read:false,tone:/błąd|błęd|nie udało|nie wysłano|timeout|odrzu|nie pobrano|utracono/i.test(text)?'error':/brak|wymaga|nieznan/i.test(text)?'warning':'info'};this.notifications=[item,...this.notifications].slice(0,100);this.toast=item;this.saveNotices();clearTimeout(this.toastTimer);this.toastTimer=setTimeout(()=>this.dismissToast(),6000);}
@@ -78,7 +107,7 @@ export class MeshcoreDashboard extends HTMLElement {
   this.saveDraft();this.config={...config,view:config.view||'overview'};this.entry=config.entry_id||'';this.target='';this.targets={};this.rpt='';this.render();
   if(this.isConnected&&this._hass)this.start();
  }
- set hass(hass){this._hass=hass;const light=hass?.themes?.darkMode===false;if(this.hasAttribute('light')!==light){this.toggleAttribute('light',light);this.drawMesh();}if(this.isConnected&&this.config&&(this.connection!==hass.connection||!this.started))this.start();else this.scheduleStateUpdate();}
+ set hass(hass){this._hass=hass;this.applyAppearance();if(this.isConnected&&this.config&&(this.connection!==hass.connection||!this.started))this.start();else this.scheduleStateUpdate();}
  watchedStateIds(){const key=[this.entry,this.config?.view,this.rows,this.contacts,this.rpt,this.config?.entities,this.config?.rpt_entities];if(this.watchKey&&key.every((v,i)=>v===this.watchKey[i]))return this.watchIds;this.watchKey=key;const ids=new Set();for(const [name] of METRICS){const id=this.entity(name);if(id)ids.add(id);}for(const name of ['node_status','last_message_delivery','rate_limiter_tokens']){const id=this.entity(name);if(id)ids.add(id);}if(this.config?.view==='rpt'){for(const row of this.rows){if(row.config_entry_id===this.entry&&row.unique_id?.includes('_neighbor_'))ids.add(row.entity_id);}for(const c of this.repeaters()){const id=this.entity('online',c.id);if(id)ids.add(id);}for(const name of ['battery_percentage','last_rssi','last_snr','uptime','nb_sent','nb_recv','recv_errors','airtime','rx_airtime']){const id=this.rpt&&this.entity(name,this.rpt);if(id)ids.add(id);}}this.watchIds=ids;return ids;}
  stateChanged(){const ids=this.watchedStateIds();let changed=this.snapshotIds!==ids;if(changed){this.snapshotIds=ids;this.stateSnapshot=new Map();}for(const id of ids){const s=this._hass?.states?.[id],old=this.stateSnapshot.get(id);if(!old||old[0]!==s||old[1]!==s?.state||old[2]!==s?.attributes){this.stateSnapshot.set(id,[s,s?.state,s?.attributes]);changed=true;}}return changed;}
  scheduleStateUpdate(){if(!this.config||!this.isConnected||!this.stateChanged()||this.stateFrame)return;this.stateFrame=requestAnimationFrame(()=>{this.stateFrame=0;if(this.isConnected)this.update();});}
@@ -438,7 +467,7 @@ export class MeshcoreDashboard extends HTMLElement {
   });
   this.visualObserver.observe(banner);this.startMeshAnimation();
   if(chart)this.visualObserver.observe(chart);
-  this.$('#companion').onchange=e=>{if(e.target.value==='__manage__'){e.target.value=this.entry;this.openCompanions();}else this.chooseEntry(e.target.value);};this.bindCompanions();this.$('#retry').onclick=()=>this.start();this.$('#refresh').onclick=()=>this.refreshData();
+  this.$('#companion').onchange=e=>{if(e.target.value==='__manage__'){e.target.value=this.entry;this.openCompanions();}else this.chooseEntry(e.target.value);};this.bindCompanions();this.bindAppearance();this.$('#retry').onclick=()=>this.start();this.$('#refresh').onclick=()=>this.refreshData();
   this.$('#reload-panel').onclick=()=>{if(this.busy||this.sending||this.panelReloading)return;this.onRefresh?.();};
   this.all('[data-view]').forEach(button=>button.onclick=()=>this.switchView(button.dataset.view));
   if(this.$('#target-picker'))this.$('#target-picker').onchange=e=>this.chooseTarget(e.target.value);
@@ -558,7 +587,7 @@ export class MeshcoreDashboard extends HTMLElement {
 
  metric(key,prefix='',label){
   const d=METRICS.find(x=>x[0]===key)||[key,label||key,'blue','mdi:gauge'],entity=this.entity(key,prefix),state=this._hass?.states?.[entity];
-  return `<button class="surface metric ${d[2]}" data-entity="${esc(entity||'')}" ${entity?'':'disabled'}><span>${icon(d[3])}${esc(label||d[1])}${!prefix&&['nb_sent','nb_recv'].includes(key)?`<abbr>${key==='nb_sent'?'TX':'RX'}</abbr>`:''}</span><div class="metric-reading"><strong>${esc(format(state))}</strong>${['last_rssi','last_snr','noise_floor'].includes(key)?'<span class="radio-quality" hidden></span>':''}</div><small>${state?.last_updated?'Odczyt '+esc(time(state.last_updated)):'Brak pomiaru'}</small></button>`;
+  return `<button class="surface metric ${d[2]}" data-metric="${esc(key)}" data-entity="${esc(entity||'')}" ${entity?'':'disabled'}><span>${icon(d[3])}${esc(label||d[1])}${!prefix&&['nb_sent','nb_recv'].includes(key)?`<abbr>${key==='nb_sent'?'TX':'RX'}</abbr>`:''}</span><div class="metric-reading"><strong>${esc(format(state))}</strong>${['last_rssi','last_snr','noise_floor'].includes(key)?'<span class="radio-quality" hidden></span>':''}</div><small>${state?.last_updated?'Odczyt '+esc(time(state.last_updated)):'Brak pomiaru'}</small></button>`;
  }
  infoRows(rows){return `<dl>${rows.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;}
  moreInfo(entity){this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:entity}}));}

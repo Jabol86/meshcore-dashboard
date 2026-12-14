@@ -345,4 +345,41 @@ button[data-loading]{outline:1px solid var(--blue);opacity:.8}
 
 #byte-count.over-limit{color:var(--red);font-weight:700}
 
+/* Appearance only: the existing grid, fields, sizes and spacing stay intact. */
+.appearance-dialog{width:min(440px,92vw)}
+#appearance-theme{width:100%}
+#appearance-status{font-size:12px;margin:8px 0 0;color:var(--green)}
+:host([data-theme=light]){--bg:#f1f3f5;--surface:#fff;--border:#d7dfe5;--text:#223447;--muted:#607384;--green:#28794f;--blue:#126b95;--amber:#9a660b;--red:#c13b4a}
+:host([data-theme=light]) .surface{box-shadow:0 1px 3px #18344d09}
+:host([data-theme=light]) .panel-tabs button{background:#fff}
+:host([data-theme=light]) .panel-tabs button.active{background:#e2eef2;border-color:#1b7189;box-shadow:inset 0 -2px #1b7189}
+:host([data-theme=light]) .metric{background:var(--surface)}
+:host([data-theme=light]) .target.active{background:#e4eff4;border-color:#82a8bb}
+:host([data-theme=light]) .primary{background:#247789;color:#fff;border-color:#247789}
+:host([data-theme=light]) #messages .bubble{background:#f4f8fa;border-color:#cddde5;border-inline-start-color:#126b95;box-shadow:none}
+:host([data-theme=light]) #messages .bubble.outgoing{background:#edf5ee;border-color:#c5d9c9;border-inline-end-color:#28794f}
+:host([data-theme=light]) .message-reception>summary{background:#e9f0f3}
+:host([data-theme=light]) .mesh-background{opacity:.5}
+:host([data-theme=radio]){--bg:#0b1118;--surface:#121a23;--border:#273441;--text:#eef3f6;--muted:#a2b1c0;--green:#45dc91;--blue:#30cbea;--amber:#ffbd45;--red:#ff8c90;font-family:'MeshCore Inter','Inter','Segoe UI',Arial,sans-serif}
+:host([data-theme=radio]) .surface{background:var(--surface);box-shadow:none}
+:host([data-theme=radio]) .metric{background:var(--surface)}
+:host([data-theme=radio]) .metric strong{font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+:host([data-theme=radio]) .metric[data-metric=nb_sent],:host([data-theme=radio]) .metric[data-metric^=sent_],:host([data-theme=radio]) .metric[data-metric=tx_airtime]{color:var(--amber)}
+:host([data-theme=radio]) .panel-tabs button{background:#101820}
+:host([data-theme=radio]) .panel-tabs button.active{background:#243441;border-color:#4ac5df;box-shadow:inset 0 -2px #30cbea}
+:host([data-theme=radio]) .target.active{background:#1b303f;border-color:#3e9fbc}
+:host([data-theme=radio]) .primary{background:#ffbd45;border-color:#ffbd45;color:#111a23}
+:host([data-theme=radio]) #messages .bubble{background:#15232f;border-color:#2b4858;border-inline-start-color:var(--blue);box-shadow:none}
+:host([data-theme=radio]) #messages .bubble.outgoing{background:#172a27;border-color:#35574b;border-inline-end-color:var(--green)}
+:host([data-theme=radio]) #messages .bubble-head>b{font-weight:700}
+:host([data-theme=radio]) .message-reception>summary{background:#0b151e}
+:host([data-theme=radio]) #chart .radio-chart .tx-line{stroke:var(--amber)}
+:host([data-theme=radio]) #chart .tx-dot{fill:var(--amber)}
+:host([data-theme=radio]) #radio-tx-fill stop{stop-color:var(--amber)}
+:host([data-theme=radio]) #chart .chart-key .green,:host([data-theme=radio]) #chart .chart-readout .green{color:var(--amber)}
+:host([data-theme=radio]) svg text{font-family:'MeshCore Inter','Inter','Segoe UI',Arial,sans-serif}
+:host([data-theme=radio]) .mesh-background{opacity:.65}
+
 .brand>.brand-hex{width:32px;height:32px;flex-shrink:0}.brand-hex .hex-lines{stroke:#f2f4f3}.brand-hex .hex-radio{stroke:#8bce48}.brand-hex .hex-dot{fill:#8bce48}:host([light]) .brand-hex .hex-lines{stroke:#1455df}:host([light]) .brand-hex .hex-radio{stroke:#5eac24}:host([light]) .brand-hex .hex-dot{fill:#5eac24}
+
+:host([data-theme=radio]){color-scheme:dark}:host([data-theme=light]){color-scheme:light}
