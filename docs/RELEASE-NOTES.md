@@ -1,8 +1,7 @@
-# MeshCore Dashboard 1.7.14
+# MeshCore Dashboard 1.7.15
 
-- Mniejsze potwierdzenie retransmisji przy prawej krawędzi dymka. Pasek regionu i parametrów odbioru nie rozciąga się przez całą wiadomość.
-- Przy parametrach odbioru jest szerokość hasha odebranego pakietu: `1b`, `2b` lub `3b`. Brak danych to `—b`. Nie jest to odczyt aktualnego ustawienia nadajnika.
-- Zakładka Kanały przywraca ostatni otwarty kanał dla wybranego companiona. Wybór jest zapamiętany w tej przeglądarce dla użytkownika HA, także po przeładowaniu.
-- Lista kanałów i selektor na telefonie pokazują liczbę nieprzeczytanych wiadomości z dostępnego archiwum od ostatniego otwarcia kanału. Własne nadania i kolejne raporty tej samej wiadomości nie zwiększają licznika. Otwarcie kanału w widocznym panelu oznacza go jako przeczytany. Przy pierwszej wizycie powstaje punkt odniesienia; poprzednie archiwum nie jest masowo oznaczane jako nowe.
+Licznik długości wiadomości staje się czerwony i pokazuje „za długa” po przekroczeniu limitu. Skrócenie treści przywraca zwykły kolor. Liczymy bajty UTF-8 całej wysyłanej wiadomości, włącznie z cytatem.
 
-Zaktualizuj w Marketplace/HACS, zrestartuj HA i przeładuj panel. Odtwarzanie wiadomości z czasu zamknięcia panelu wymaga włączonego archiwum integracji. Historia jest ograniczona jego okresem i limitem. Testy używają atrap HA i Edge; bez fizycznego radia.
+Dla DM limit wynosi 160 B. Dla kanału jest to 160 B minus nazwa radia i separator `: ` — zgodnie z bieżącym meshcore-ha. Nazwę pobieramy lokalnym odczytem SELF_INFO; to nie wysyła pakietu przez mesh. Gdy nie znamy nazwy, nie pokazujemy zgadywanego limitu kanału i oznaczamy na czerwono dopiero przekroczenie pewnej górnej granicy 160 B. Usługa meshcore-ha nadal ostatecznie sprawdza długość przed nadaniem.
+
+Zaktualizuj integrację w Marketplace/HACS i przeładuj panel po restarcie HA.

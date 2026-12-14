@@ -31,6 +31,11 @@ Na moment utworzenia tego dokumentu opublikowano **1.7.6**: <https://github.com/
 
 ## Mapa plików
 
+### Aktualizacja 1.7.15 — czerwony licznik długości
+
+`updateBytes()` oznacza klasą over-limit liczbę bajtów przekraczającą limit; uwzględnia cytat i TextEncoder UTF-8. DM: 160 B; kanał: 160 - UTF8(name + ': '), zgodnie z publicznym utils.channel_text_budget w meshcore-ha. Nie używamy nazwy wyświetlanej/aliasu urządzenia HA. Administrator odczytuje send_appstart (SELF_INFO) podczas refreshData, a surowe zdarzenia SELF_INFO aktualizują nazwę również później. Nazwy są w pamięci per entry, bez kluczy i bez zapisu lokalnego. Brak lub błąd odczytu nie stają się wymyśloną nazwą; wtedy próg pewny to 160 B, bez dokładnego mianownika kanału. Wysyłka i końcowa walidacja długości pozostają w meshcore-ha. Sprawdzono ad hoc progi kanału/DM, polskie znaki, czerwony kolor i przywracanie koloru po skróceniu, oraz podstawowe 13 scenariuszy przeglądarkowych.
+
+
 ### Aktualizacja 1.7.14 — kanały i metadane odbioru
 
 `channel_activity` w websocket.py liczy tylko unikalne odebrane wiadomości z zachowanego archiwum, filtruje entry_id i POLICY_READ. Klient przekazuje mapę since, nie dostaje treści. Otwarcia kanałów i ostatni kanał są zapisywane lokalnie per użytkownik HA + companion; tożsamość kanału obejmuje slot i nazwę. Pierwsze otwarcie tworzy punkt odniesienia teraz. Nieprzeczytane nie synchronizują się między przeglądarkami. Po zamknięciu panelu dane nadal gromadzi Runtime; brak archiwum uniemożliwia pełny licznik z tego okresu. Zapytania są grupowane 250 ms, bez osobnego pobierania historii każdego kanału. Widoczny otwarty kanał jest oznaczany jako przeczytany; ukryta karta przeglądarki nie zeruje odczytu. Zmiana companiona czyści licznik UI i odtwarza jego osobną konfigurację. Znaczniki czasu zależą od zegara przeglądarki.

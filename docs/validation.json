@@ -1,9 +1,9 @@
 {
-  "version": "1.7.14",
+  "version": "1.7.15",
   "python_contract_tests": 16,
   "javascript_model_tests": 44,
-  "browser_scenarios": 33,
-  "browser_scope": "33 affected browser scenarios in Edge: base 13, UX 8, chat 3, retransmissions 4, channel visits/unread 5. Mock HA/archive, HD and phone widths. Other suites last validated for previous versions. No physical radio or real HA boot.",
+  "browser_scenarios": 13,
+  "browser_scope": "Base 13 mock HA scenarios in Edge plus ad hoc length-counter checks: channel and DM boundary, UTF-8, red color and reset. Other suites last validated for previous versions. No physical radio or real HA boot.",
   "python_scope": "Home Assistant API contract doubles; no real Home Assistant boot.",
   "physical_radio_tested": false,
   "home_assistant_installation_tested": false,

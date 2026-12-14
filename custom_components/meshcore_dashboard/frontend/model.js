@@ -1,4 +1,4 @@
-export const VERSION='1.7.14';
+export const VERSION='1.7.15';
 export function messageHashBytes(data){
  const size=data?.path_hash_size,mode=data?.path_hash_mode;
  if(Number.isInteger(size)&&size>=1&&size<=3)return size;

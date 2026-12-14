@@ -131,11 +131,11 @@ export class MeshcoreDashboard extends HTMLElement {
  async refreshData(){this.restoreArchive();
   if(!this.entry||this.dataLoading)return;const request=++this.dataRequest,epoch=this.epoch,entry=this.entry;this.dataLoading=true;this.updateNotice();
   try{
-   const [c,ch]=await Promise.all([this.service('get_contacts',{},entry),this.service('get_channels',{},entry)]);
+   const [c,ch,info]=await Promise.all([this.service('get_contacts',{},entry),this.service('get_channels',{},entry),this._hass?.user?.is_admin?this.service('execute_command',{command:'send_appstart',record_to_console:false},entry).catch(()=>null):Promise.resolve(null)]);
    if(epoch!==this.epoch||entry!==this.entry)return;
-   this.contacts=contacts(c.contacts);this.channels=channels(ch.channels,this.config.channels);this.restoreLastChannel();this.refreshChannelActivity();
+   this.companionNames??=new Map();if(typeof info?.name==='string')this.companionNames.set(entry,info.name);else this.companionNames.delete(entry);this.contacts=contacts(c.contacts);this.channels=channels(ch.channels,this.config.channels);this.restoreLastChannel();this.refreshChannelActivity();
    const visibleRepeaters=this.repeaters().filter(c=>!this.onlyFavorites||this.favoriteSet().values.has(c.id));if(!visibleRepeaters.some(x=>x.id===this.rpt))this.rpt=visibleRepeaters.find(x=>x.added)?.id||visibleRepeaters[0]?.id||'';
-   this.updatedAt=new Date();this.notice='';this.update();this.loadHistory();this.loadChart();
+   this.updatedAt=new Date();this.notice='';this.update();this.updateBytes();this.loadHistory();this.loadChart();
   }catch(e){if(epoch===this.epoch&&entry===this.entry){this.notice=`Nie pobrano kontaktów / kanałów: ${e.message}`;this.updateNotice();}}
   finally{if(request===this.dataRequest){this.dataLoading=false;this.updateNotice();}}
  }
@@ -146,6 +146,7 @@ export class MeshcoreDashboard extends HTMLElement {
    const unsubscribe=await hass.connection.subscribeEvents(event=>{
     const data=event.data;
     if(epoch!==this.epoch||!this.entry||data?.entry_id!==this.entry)return;
+    if(['SELF_INFO','EventType.SELF_INFO'].includes(data.event_type)&&typeof data.payload?.name==='string'){this.companionNames??=new Map();this.companionNames.set(this.entry,data.payload.name);this.updateBytes();}
     const packet=radioTextPacket(data);
     this.receiveDiscovery(data);if(packet)this.rfTextPackets=[...this.rfTextPackets.slice(-95),packet];
    },'meshcore_raw_event');
@@ -616,7 +617,12 @@ export class MeshcoreDashboard extends HTMLElement {
   const input=this.$('#draft');if(!input)return;
   const quote=this.draftQuotes.get(this.draftKey());
   const message=model.withMessageQuote(input.value,quote);
-  this.text('#byte-count',String(new TextEncoder().encode(message).length)+' B UTF-8'+(this.mode()==='direct'?' / 160 B':'')+(quote?' · z cytatem':''));
+  const size=new TextEncoder().encode(message).length,name=this.companionNames?.get(this.entry);
+  const limit=this.mode()==='direct'?160:typeof name==='string'?Math.max(0,160-new TextEncoder().encode(name+': ').length):null;
+  const counter=this.$('#byte-count'),tooLong=size>(limit??160);
+  this.text(counter,String(size)+' B UTF-8'+(limit!=null?' / '+limit+' B':'')+(quote?' · z cytatem':'')+(tooLong?' · za długa':''));
+  counter.classList.toggle('over-limit',tooLong);
+  counter.title=limit==null?'Limit kanału zależy od nazwy nadawcy. Nie udało się odczytać nazwy z radia.':`Limit: ${limit} bajtów UTF-8, z uwzględnieniem cytatu.`;
   this.renderDraftQuote();
  }
  renderTargets(){
