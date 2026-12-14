@@ -344,3 +344,5 @@ button[data-loading]{outline:1px solid var(--blue);opacity:.8}
 .channel-unread{flex-shrink:0;min-width:19px;padding:2px 5px;border-radius:10px;background:var(--blue);color:var(--bg);font-style:normal;font-size:10px;text-align:center;margin-inline-start:auto}
 
 #byte-count.over-limit{color:var(--red);font-weight:700}
+
+.brand>.brand-hex{width:32px;height:32px;flex-shrink:0}.brand-hex .hex-lines{stroke:#f2f4f3}.brand-hex .hex-radio{stroke:#8bce48}.brand-hex .hex-dot{fill:#8bce48}:host([light]) .brand-hex .hex-lines{stroke:#1455df}:host([light]) .brand-hex .hex-radio{stroke:#5eac24}:host([light]) .brand-hex .hex-dot{fill:#5eac24}

@@ -18,7 +18,7 @@ Kontekst jest w plikach, więc nowa sesja nie musi mieć historii poprzedniego c
 
 ## Zapisany stan bazowy
 
-Na moment utworzenia tego dokumentu opublikowano **1.7.6**: <https://github.com/Jabol86/meshcore-dashboard/releases/tag/1.7.6>. Kod wydania: `940ab68633a7458b383e8d2748afbf57f001fb45`. Późniejsze commity dokumentacyjne na `main` mogą być nowsze niż tag — sprawdź aktualny stan przed pracą.
+Aktualne uporządkowane wydanie to **1.7.16**: [najnowsze wydanie](https://github.com/Jabol86/meshcore-dashboard/releases/latest). Na polecenie właściciela stare obiekty Release i tagi 1.7.0–1.7.15 są usuwane dopiero po weryfikacji paczek 1.7.16. Historia commitów pozostaje. Starsze sekcje tego dokumentu opisują ustalenia historyczne; przed zmianami sprawdzaj bieżący main i docs/validation.json.
 
 - Cztery zakładki: Przegląd, Kanały, Prywatne, RPT; wielu companionów.
 - Automatycznie rejestrowany panel boczny, bez ręcznego `panel_custom` lub kopiowania zasobów do `www`.
@@ -30,6 +30,13 @@ Na moment utworzenia tego dokumentu opublikowano **1.7.6**: <https://github.com/
 - Bot jest całkowicie oddzielony od tej publicznej integracji.
 
 ## Mapa plików
+
+### Wydanie porządkowe 1.7.16
+
+Pełna dokumentacja użytkownika: docs/INSTALL-PL.md i docs/INSTALL-EN.md; README jest dwujęzyczny. Obie instrukcje trafiają do paczki ręcznej. Właściciel wybrał ikonę Hex nr 6; źródła docs/branding/hex-light.svg i hex-dark.svg, PNG 256/512 w custom_components/meshcore_dashboard/brand. Odtwarzanie przez tools/render-brand-icons.cjs. Nagłówek używa tego samego znaku jako SVG; sidebar nadal używa mdi:radio-tower.
+
+Jednorazowe usuwanie starych wydań realizuje tools/cleanup_releases.py w workflow PO utworzeniu i weryfikacji nowego wydania. Plan .github/release-cleanup-1.7.16.json zawiera dokładne 16 identyfikatorów i SHA tagów. Brak --apply oznacza tylko podgląd. Inna wersja manifestu wyłącza operację; kolejne wydania nie mają być automatycznie czyszczone. Nie zmieniaj planu na regułę „usuń wszystko poza latest”. Nie usuwaj historii branchy.
+
 
 ### Aktualizacja 1.7.15 — czerwony licznik długości
 

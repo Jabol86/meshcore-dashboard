@@ -31,7 +31,7 @@ def build_release(output=None):
     with ZipFile(manual, "w") as archive:
         for file in files:
             add(archive, file, file.relative_to(ROOT).as_posix())
-        for name in ("README.md", "LICENSE", "hacs.json", "docs/INSTALL-PL.md", "docs/API.md", "docs/RELEASE-NOTES.md"):
+        for name in ("README.md", "LICENSE", "hacs.json", "docs/INSTALL-PL.md", "docs/INSTALL-EN.md", "docs/API.md", "docs/RELEASE-NOTES.md"):
             add(archive, ROOT / name, name)
     checksums = output / "checksums.txt"
     checksums.write_bytes("".join(f"{sha256(file.read_bytes()).hexdigest()}  {file.name}\n" for file in (marketplace, manual)).encode("utf8"))

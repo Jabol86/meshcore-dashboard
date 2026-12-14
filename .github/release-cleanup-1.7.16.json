@@ -1,0 +1,87 @@
+{
+  "repository": "Jabol86/meshcore-dashboard",
+  "keep_tag": "1.7.16",
+  "authorized_on": "2026-12-14",
+  "releases": [
+    {
+      "id": 481465334,
+      "tag": "1.7.15",
+      "tag_sha": "3bfb1f469bb543b88f04887b1b18431ce639c75a"
+    },
+    {
+      "id": 481454766,
+      "tag": "1.7.14",
+      "tag_sha": "5f6fe10efebdeb96ad6d067747be6714edb0755d"
+    },
+    {
+      "id": 481435635,
+      "tag": "1.7.13",
+      "tag_sha": "d65e842e8a220b43336598e6682b6c6cd8fd0f70"
+    },
+    {
+      "id": 481421185,
+      "tag": "1.7.12",
+      "tag_sha": "4843a890c9f77487bdd24e96d95f725ef3e5b267"
+    },
+    {
+      "id": 481413381,
+      "tag": "1.7.11",
+      "tag_sha": "3df3c51a144f36c993905913c0ade00797c7446b"
+    },
+    {
+      "id": 479685735,
+      "tag": "1.7.10",
+      "tag_sha": "b7a443a1c9f0e87e29a488995282bbab760d1f69"
+    },
+    {
+      "id": 479657797,
+      "tag": "1.7.9",
+      "tag_sha": "5826e3c15d4b499aa2818489bb7941e3b37bacbb"
+    },
+    {
+      "id": 479655137,
+      "tag": "1.7.8",
+      "tag_sha": "5835b61995bfe469fbb73a4e8063854610cf2d4c"
+    },
+    {
+      "id": 479647861,
+      "tag": "1.7.7",
+      "tag_sha": "385be5458535a6ba6e4e3c936974b20b9ade872e"
+    },
+    {
+      "id": 476834832,
+      "tag": "1.7.6",
+      "tag_sha": "940ab68633a7458b383e8d2748afbf57f001fb45"
+    },
+    {
+      "id": 476813653,
+      "tag": "1.7.5",
+      "tag_sha": "3384d0974b96e9b06acfdebdeb19b48de1aca64f"
+    },
+    {
+      "id": 476800665,
+      "tag": "1.7.4",
+      "tag_sha": "8695ef884cc98d9b7f3c092399c5d792f699557e"
+    },
+    {
+      "id": 476765308,
+      "tag": "1.7.3",
+      "tag_sha": "cc1b6f060ef37fdc61d6428930eee7efd9b42a92"
+    },
+    {
+      "id": 476709845,
+      "tag": "1.7.2",
+      "tag_sha": "cc8d2b8eff3a075214cb471c86d970fefd71dd15"
+    },
+    {
+      "id": 476676307,
+      "tag": "1.7.1",
+      "tag_sha": "6dc1ea337b4ae0d0e69fad9793c4ebd1005e419f"
+    },
+    {
+      "id": 476619156,
+      "tag": "1.7.0",
+      "tag_sha": "f0d99bbc1682ea54adb8df1f17d67fabc0d8e484"
+    }
+  ]
+}

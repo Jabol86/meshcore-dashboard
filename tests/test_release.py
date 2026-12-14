@@ -25,6 +25,9 @@ def test_marketplace_zip_has_component_at_root(tmp_path):
     with ZipFile(manual) as archive:
         assert "custom_components/meshcore_dashboard/manifest.json" in archive.namelist()
         assert "docs/INSTALL-PL.md" in archive.namelist()
+        assert "docs/INSTALL-EN.md" in archive.namelist()
+        for name in ("icon.png", "icon@2x.png", "dark_icon.png", "dark_icon@2x.png"):
+            assert f"custom_components/meshcore_dashboard/brand/{name}" in archive.namelist()
     sums = checksums.read_text()
     for file in (marketplace, manual):
         assert f"{sha256(file.read_bytes()).hexdigest()}  {file.name}" in sums

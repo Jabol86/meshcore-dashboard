@@ -46,3 +46,9 @@ jobs:
           else
             gh release create "$tag" dist/meshcore_dashboard.zip "dist/meshcore-dashboard-$version.zip" dist/checksums.txt --target "$GITHUB_SHA" --title "MeshCore Dashboard $version" --notes-file docs/RELEASE-NOTES.md --latest
           fi
+      - name: One-time cleanup of the 16 old releases authorized by the owner
+        if: github.repository == 'Jabol86/meshcore-dashboard'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python tools/cleanup_releases.py --plan .github/release-cleanup-1.7.16.json --apply
