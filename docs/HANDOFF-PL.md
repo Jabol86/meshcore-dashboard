@@ -31,6 +31,15 @@ Na moment utworzenia tego dokumentu opublikowano **1.7.6**: <https://github.com/
 
 ## Mapa plików
 
+### Aktualizacja 1.7.11 — wiadomości i regiony
+
+- Nadawca jest większy niż treść i wyróżniony kolorem; dymki mają boczny akcent dla kierunku wiadomości. Zachowano dotychczasowy motyw.
+- `messageRegion()` korzysta z `scope` nadania oraz `rx_log_data[].flood_scope`, `route_type`, `region_scope`, `scope_matches`. Rozróżnia brak danych, nierozpoznany zakres, niejednoznaczność i rzeczywisty flood bez regionu. Nigdy nie bierze bieżącego ustawienia kanału do opisywania starszych wiadomości. Zakres odbioru nie dowodzi regionu pierwotnego nadania.
+- `archive.region_metadata()` zapisuje tylko nazwy i flagi, bez kluczy transportowych. Runtime nasłuchuje dodatkowo `meshcore_message_sent`, aby zachować `scope` po `send_id`, ponieważ upstream logbook obecnie go pomija. Ten dodatkowy nasłuch zapisuje archiwum, ale nie generuje drugiego zdarzenia publicznego API.
+- Status „odebrane retransmisje: N” nie oznacza ACK ani liczby unikalnych RPT.
+- Szerokość hashy w TRACE i ustawienie companiona to różne protokoły. W aktualnym `MeshCore/examples/companion_radio/MyMesh.cpp` `CMD_SET_PATH_HASH_MODE` przyjmuje tryby 0/1/2, a flood używa `mode + 1` bajtów. W `meshcore.execute_command`: `get_path_hash_mode` odczytuje tryb; `set_path_hash_mode 1` ustawia 2 bajty. Nie kopiować kodowania szerokości TRACE (1/2/4) do tego polecenia. Panel nie zmienia tej konfiguracji automatycznie.
+- Próby tej wersji: 17 testów Python (w tym 2 paczek), 40 testów JS oraz osobny `tests/chat-browser.cjs` dla regionów i układu. Aktualne wyniki przeglądarkowe są w `docs/*-report.json`. Nie testowano fizycznego radia ani pełnego HA.
+
 | Plik/katalog | Rola |
 | --- | --- |
 | `custom_components/meshcore_dashboard/manifest.json` | Manifest HA, zależności i wersja |

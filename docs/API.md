@@ -14,6 +14,9 @@ HA event: `meshcore_dashboard_message`.
 - `pubkey_prefix`: 12 lower-case hexadecimal characters for direct messages.
 - `message`, ISO `timestamp`, boolean `outgoing`.
 - Optional `entity_id`, `sender_name`, `send_id`, `signature`, `author`, `snr`, `rssi`, `hop_count`, `repeater_count`, `rx_log_data`.
+- Optional channel region metadata: `scope`, `flood_scope`, `region_scope`, `route_type`, `scope_matches`; also retained per `rx_log_data` entry when upstream provides it. Missing metadata does not mean unscoped. Names describe flood scope, not geographic location; received scope does not prove original send scope. Keys are never retained.
+
+The archive also observes `meshcore_message_sent` to preserve outgoing `scope` by `send_id` before upstream logbook/delivery updates, which can omit that field. This archive-only observation does not generate an additional public API event. Thus history may contain sent scope even when a live upstream message event omitted it.
 
 Events are emitted only for known companion entries included in the dashboard configuration, while the integration is running. They are emitted even when archiving is disabled. Delivery updates and repeated upstream events are not new commands; consumers must deduplicate and explicitly filter `update` and `outgoing`. Sender display names on channels do not authenticate a person.
 

@@ -16,7 +16,7 @@ test('sparse final delivery updates stop collection and preserve the own message
  let list=upsert([],{entry_id:'a',send_id:'tx',outgoing:true,message:'Hello',message_type:'channel',collecting:true,progressive:false});
  assert.equal(list[0].collecting,true);
  list=upsert(list,{entry_id:'a',send_id:'tx',progressive:true,rx_log_data:[{snr:9,path:'aa',path_len:1}]});
- assert.match(delivery(list[0]),/usłyszano 1 kopię RX/);
+ assert.match(delivery(list[0]),/odebrane retransmisje: 1/);
  list=upsert(list,{entry_id:'a',send_id:'tx',progressive:false,repeater_count:1});
  assert.equal(list.length,1);assert.equal(list[0].message,'Hello');assert.equal(list[0].outgoing,true);assert.equal(list[0].collecting,false);
  assert.doesNotMatch(delivery(list[0]),/nasłuch/);

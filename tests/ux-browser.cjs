@@ -15,7 +15,7 @@ try{
  await page.fill('#draft','Own packet');await page.click('#send');await done();await page.waitForFunction(()=>window.panel.shadowRoot.querySelector('#messages').textContent.includes('Own packet'));
  assert.equal(await page.evaluate(()=>window.panel.notifications.length),0);assert.equal(await page.locator('#notification-toast').isVisible(),false);
  await page.evaluate(()=>{const d=window.panel.messages.find(m=>m.message==='Own packet');window.demo.fire('meshcore_delivery_update',{entry_id:'demoA',send_id:d.send_id,message_type:'channel',channel_idx:1,progressive:false,repeater_count:1,rx_log_data:[{path:'abcdef',path_len:1,path_hash_size:3,snr:8.5,rssi:-72}]});});
- await page.waitForFunction(()=>window.panel.shadowRoot.querySelector('.delivery-status').textContent.includes('1 kopię RX'));
+ await page.waitForFunction(()=>window.panel.shadowRoot.querySelector('.delivery-status').textContent.includes('odebrane retransmisje: 1'));
  assert.equal(await page.locator('.bubble.outgoing').count(),1);assert.doesNotMatch(await page.locator('.delivery-status').innerText(),/nasłuch/);
  await page.locator('.bubble details summary').click();assert.match(await page.locator('.rx-copies').innerText(),/RPT Dach/);checks.push('own message updates in place from real copy metadata and does not create notifications');
  await page.evaluate(()=>{window.panel.notice='Companion: utracono połączenie z radiem.';window.panel.updateNotice();});assert.equal(await page.evaluate(()=>window.panel.notifications.length),1);assert.equal(await page.locator('#notification-toast').isVisible(),true);await page.click('#toast-close');checks.push('technical failures remain in notification history');

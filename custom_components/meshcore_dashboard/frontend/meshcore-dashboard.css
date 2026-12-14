@@ -290,3 +290,17 @@ button[data-loading]{outline:1px solid var(--blue);opacity:.8}
 .draft-quote{display:flex;align-items:center;gap:6px;margin:3px 0 5px}
 .draft-quote blockquote{flex:1}
 #cancel-draft-quote{flex-shrink:0;min-height:26px;padding:3px 6px}
+
+/* Chat hierarchy: sender first, content second, technical metadata quieter. */
+#messages .bubble{border-inline-start:3px solid var(--blue);border-radius:4px 12px 12px 12px;background:color-mix(in srgb,var(--blue) 9%,var(--surface));box-shadow:0 2px 5px #0002;margin-block:5px 12px;padding:10px 12px}
+#messages .bubble.outgoing{border-inline-start:1px solid color-mix(in srgb,var(--green) 25%,var(--border));border-inline-end:3px solid var(--green);border-radius:12px 4px 12px 12px;background:color-mix(in srgb,var(--green) 9%,var(--surface))}
+#messages .bubble-head{display:flex;flex-wrap:wrap;gap:4px 10px;padding-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--blue) 20%,transparent)}
+#messages .bubble-head>b{flex:1;min-width:0;font-size:14px;font-weight:750;color:var(--blue);overflow-wrap:anywhere;line-height:1.35}
+#messages .outgoing .bubble-head{border-color:color-mix(in srgb,var(--green) 20%,transparent)}
+#messages .outgoing .bubble-head>b{color:var(--green)}
+#messages .bubble-head time{font-size:9px;color:var(--muted)}
+#messages .bubble .message-text{font-size:13px;line-height:1.5;margin:8px 0;color:var(--text);overflow-wrap:anywhere}
+#messages .bubble .delivery-status{display:block;color:var(--muted);font-size:10px;line-height:1.4;margin-top:5px}
+#messages .message-region{display:block;width:fit-content;max-width:100%;margin-top:6px;padding:2px 6px;border:1px solid var(--border);border-radius:4px;font-size:10px;color:var(--text);overflow-wrap:anywhere;line-height:1.4}
+#messages .message-region.unknown{color:var(--muted);border-style:dashed}
+@media(max-width:759px){#messages .bubble{padding:8px 10px;max-width:96%}#messages .bubble-head>b{font-size:14px}#messages .bubble-head time{font-size:8px}#messages .bubble-head .quote-message{font-size:9px;min-height:24px}}

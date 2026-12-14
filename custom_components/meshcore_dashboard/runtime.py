@@ -24,6 +24,7 @@ class Runtime:
         # Subscribe before awaiting storage so messages received during load are merged.
         self.active = True
         self.unsubs = [self.hass.bus.async_listen(name, self.handle) for name in ("meshcore_message", "meshcore_delivery_update")]
+        self.unsubs.append(self.hass.bus.async_listen("meshcore_message_sent", self.handle_sent))
         try:
             saved = await self.store.async_load()
             live = self.archive.dump(time())
@@ -32,6 +33,18 @@ class Runtime:
         except Exception:
             await self.stop(save=False)
             raise
+
+    @callback
+    def handle_sent(self, event):
+        # The upstream logbook event drops send scope. Keep it by send_id before
+        # its later message/delivery updates arrive, also with the panel closed.
+        # Do not publish a second message event to external consumers.
+        if not self.active or not self.options["archive_enabled"] or not self.accepts_entry(event.data.get("entry_id")):
+            return
+        if event.data.get("message_type") != "channel" or not event.data.get("send_id"):
+            return
+        if self.archive.add({**event.data, "outgoing": True}, time()):
+            self.store.async_delay_save(lambda: self.archive.dump(time()), 5)
 
     @callback
     def handle(self, event):

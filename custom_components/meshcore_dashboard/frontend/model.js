@@ -1,4 +1,4 @@
-export const VERSION='1.7.10';
+export const VERSION='1.7.11';
 export const METRICS=[
  ['nb_sent','Pakiety wysłane','green','mdi:arrow-up'],['nb_recv','Pakiety odebrane','blue','mdi:arrow-down'],
  ['battery_percentage','Bateria','amber','mdi:battery'],['last_rssi','Ostatni RSSI','blue','mdi:signal'],
@@ -35,7 +35,7 @@ export function channels(list=[],allowed){return list.filter(c=>Number.isInteger
 export const messageKey=d=>`${d.entry_id||''}/${d.send_id?'tx:'+d.send_id:d.entity_id+':'+d.timestamp}`;
 export function upsert(list,d){const key=messageKey(d),i=list.findIndex(m=>messageKey(m)===key);const data=d.progressive===false&&d.collecting===undefined?{...d,collecting:false}:d;return i<0?[...list,{...data}].slice(-300):list.map((m,n)=>n===i?{...m,...data}:m);}
 export function matches(d,mode,target){return !!target&&d.message_type===mode&&(mode==='channel'?String(d.channel_idx)===target:String(d.pubkey_prefix||d.contact_public_key||'').toLowerCase().startsWith(target.toLowerCase()));}
-export function delivery(d){if(!d.outgoing)return 'Odebrano';if(d.message_type==='direct')return d.ack_received?'Dostarczono · ACK':d.progressive?'Radio przyjęło · oczekiwanie na ACK':'Brak potwierdzenia ACK';if(d.observation_expired||((d.collecting||d.progressive)&&Date.now()-epochSeconds(d.timestamp)*1000>60000))return 'Nadano · brak końcowego raportu RX';if(d.repeats_observable===false)return 'Nadano · powtórzenia nieobserwowalne';const count=Math.max(d.rx_log_data?.length||0,Number(d.repeater_count)||0);if(d.repeater_count==null&&!Array.isArray(d.rx_log_data)&&!d.collecting&&!d.progressive)return 'Nadano · brak danych o kopiach RX';return count?`Nadano · usłyszano ${count} ${count===1?'kopię':'kopii'} RX${d.collecting||d.progressive?' · nasłuch':''}`:d.collecting||d.progressive?'Nadano · nasłuch retransmisji…':'Nadano · nie usłyszano kopii RX';}
+export function delivery(d){if(!d.outgoing)return 'Odebrano';if(d.message_type==='direct')return d.ack_received?'Dostarczono · ACK':d.progressive?'Radio przyjęło · oczekiwanie na ACK':'Brak potwierdzenia ACK';if(d.observation_expired||((d.collecting||d.progressive)&&Date.now()-epochSeconds(d.timestamp)*1000>60000))return 'Nadano · brak końcowego raportu RX';if(d.repeats_observable===false)return 'Nadano · powtórzenia nieobserwowalne';const count=Math.max(d.rx_log_data?.length||0,Number(d.repeater_count)||0);if(d.repeater_count==null&&!Array.isArray(d.rx_log_data)&&!d.collecting&&!d.progressive)return 'Nadano · brak danych o retransmisjach';return count?`Nadano · odebrane retransmisje: ${count}${d.collecting||d.progressive?' · nasłuch':''}`:d.collecting||d.progressive?'Nadano · nasłuch retransmisji…':'Nadano · nie odebrano retransmisji';}
 // https://meshcorepolska.org/dokumentacja/meshcore/regionalizacja-wiadomosci
 export const CHANNEL_REGIONS={
  'Polska i województwa':[
@@ -59,6 +59,27 @@ export function channelScope(value=''){
  return scope;
 }
 const messageEncoder=new TextEncoder();
+// A region is a packet's flood scope, not the sender's geographic position.
+// Missing correlation metadata must never be treated as a global flood.
+export function messageRegion(message){
+ if(message.message_type!=='channel')return null;
+ const name=value=>typeof value==='string'&&value.trim()&&!['*','0','None'].includes(value.trim())?'#'+value.trim().replace(/^#/,''):null;
+ const observed=data=>{
+  const matches=[...new Set((Array.isArray(data.scope_matches)?data.scope_matches:[]).map(name).filter(Boolean))];
+  if(matches.length>1)return 'niejednoznaczny ('+matches.join(', ')+')';
+  const named=name(data.scope)||name(data.flood_scope)||matches[0];
+  if(named)return named;
+  if(data.region_scope===true||data.route_type===0)return 'nierozpoznany';
+  if(data.route_type===1)return 'bez regionu';
+  return null;
+ };
+ const requested=message.outgoing&&name(message.scope);
+ const copies=[...new Set((message.rx_log_data||[]).map(observed).filter(Boolean))];
+ const region=requested||observed(message)||(copies.length?copies.join(' / '):null);
+ if(region)return {label:'Region: '+region,known:true,title:requested?'Region wybrany przy nadawaniu tej wiadomości.':'Zakres odebranych pakietów. Nie określa lokalizacji nadawcy ani regionu pierwotnego nadania.'};
+ const radioDefault=message.outgoing&&Object.hasOwn(message,'scope');
+ return {label:radioDefault?'Region: domyślny radia':'Region: brak danych',known:false,title:radioDefault?'Nie wymuszono regionu dla tej wysyłki. Bez danych z pakietu nie znamy ustawienia radia.':'Brak danych o regionie w tej wiadomości. Starsze archiwum lub brak korelacji z logiem radia nie pozwalają go ustalić.'};
+}
 function quoteSnippet(value,budget){
  const text=String(value??'').replace(/\s+/g,' ').trim();
  if(messageEncoder.encode(text).length<=budget)return text;
@@ -171,7 +192,7 @@ export function lastTransmission(sensor,live){
  if(d.failed){label='Nie nadano';tone='red';}
  else if(d.observation_expired){label='Nadano · brak końcowego raportu RX';tone='amber';}
  else if(channel){
-  label=waiting?'Nadano · zbieranie kopii RX':'Nadano na kanale';
+  label=waiting?'Nadano · nasłuch retransmisji':'Nadano na kanale';
   tone='blue';
  }else if(d.ack_received===true||(!useLive&&state==='delivered')){label='Dostarczono · ACK';tone='green';}
  else if(waiting){label='Radio przyjęło · czeka na ACK';tone='blue';}
@@ -180,8 +201,8 @@ export function lastTransmission(sensor,live){
  let detail='';
  if(d.failed)detail=[SEND_ERRORS[d.reason]||'Błąd nadania',d.detail].filter(Boolean).join(' · ');
  else if(channel){
-  if(d.repeats_observable===false||(!useLive&&state==='unconfirmed'))detail='Kopie RX niedostępne dla tej wiadomości';
-  else if(Number.isInteger(count))detail=`Kopie RX: ${count}`;
+  if(d.repeats_observable===false||(!useLive&&state==='unconfirmed'))detail='Brak danych o retransmisjach tej wiadomości';
+  else if(Number.isInteger(count))detail=`Odebrane retransmisje: ${count}`;
  }
  return {label,tone,detail,message:useLive?d.message:a.last_message,timestamp:useLive?d.timestamp:a.last_send_time,
   channelIndex:d.channel_idx,receiver:d.receiver_name||d.receiver||d.channel,contact:d.contact_public_key||d.pubkey_prefix,channel};

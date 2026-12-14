@@ -9,6 +9,21 @@ def message(**changes):
     return {"entry_id": "usb", "entity_id": "binary_sensor.usb_channel_0", "message_type": "channel", "channel_idx": 0, "message": "Hello <script>", "timestamp": NOW, **changes}
 
 
+def test_regions_survive_partial_updates_and_reload_without_keys():
+    archive = MessageArchive()
+    archive.add(message(send_id="scope", outgoing=True, scope="pl-mz"), NOW)
+    archive.add(message(send_id="scope", rx_log_data=[{"flood_scope": "#waw", "region_scope": True, "route_type": 0, "scope_matches": ["#waw"], "scope_key": "secret"}]), NOW)
+    loaded = MessageArchive()
+    loaded.load(archive.dump(NOW), NOW)
+    row = loaded.query("usb", "channel", "0", NOW)[0]
+    assert row["scope"] == "pl-mz"
+    assert row["rx_log_data"] == [{"flood_scope": "#waw", "region_scope": True, "route_type": 0, "scope_matches": ["#waw"]}]
+    assert "scope" not in normalize(message(), NOW)
+    assert normalize(message(scope=None), NOW)["scope"] is None
+    assert "scope" not in normalize(message(scope="x" * 129), NOW)
+    assert "scope" not in normalize(message(scope={"key": "secret"}), NOW)
+
+
 def test_zero_channel_and_missing_or_invalid_values():
     assert normalize(message(), NOW)["channel_idx"] == 0
     for data in (None, {}, message(channel_idx=True), message(channel_idx=256), message(message=None), message(message_type="other")):

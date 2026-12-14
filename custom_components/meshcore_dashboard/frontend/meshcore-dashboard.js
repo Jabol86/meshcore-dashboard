@@ -161,7 +161,7 @@ export class MeshcoreDashboard extends HTMLElement {
   const latest=recordTransmission(previous,type,d);
   if(latest!==previous){this.transmissions.set(this.entry,latest);this.updateTransmission();}
   if(type==='meshcore_message'&&!d.outgoing)this.pulseMesh('rx');
-  if(type==='meshcore_message_sent'&&d.send_id){this.messages=upsert(this.messages,{...d,outgoing:true,pubkey_prefix:d.pubkey_prefix||d.contact_public_key,timestamp:typeof d.timestamp==='number'?new Date(d.timestamp*1000).toISOString():d.timestamp||new Date().toISOString()});this.scheduleMessages();}
+  if(type==='meshcore_message_sent'&&d.send_id){this.messages=upsert(this.messages,{...d,outgoing:true,pubkey_prefix:d.pubkey_prefix||d.contact_public_key,timestamp:typeof d.timestamp==='number'?new Date(d.timestamp*1000).toISOString():d.timestamp||new Date().toISOString()});this.queueArchive();this.scheduleMessages();}
   if(type==='meshcore_message_sent'&&(!previous||previous.send_id!==d.send_id))this.pulseMesh('tx');
   if(['meshcore_message','meshcore_delivery_update'].includes(type)){
    const data={...d,cached:false,observation_expired:false};if(event.event_type==='meshcore_delivery_update'&&d.progressive===false)data.collecting=false;
@@ -643,7 +643,7 @@ export class MeshcoreDashboard extends HTMLElement {
   const first=receptions[0]||channelReception(message);
   this.receptionSummary(summary,first,receptions.length);
   this.html(body,receptions.length?
-   receptions.map((rx,i)=>`<section class="reception-copy"><div><b>Kopia RX ${i+1}</b><div class="reception-readings">${this.receptionBadges(rx)}</div></div>${this.receptionRoute(rx,repeaters)}</section>`).join(''):
+   receptions.map((rx,i)=>`<section class="reception-copy"><div><b>Odbiór ${i+1}</b><div class="reception-readings">${this.receptionBadges(rx)}</div></div>${this.receptionRoute(rx,repeaters)}</section>`).join(''):
    this.receptionRoute(first,repeaters));
  }
  renderMessages(){
@@ -654,7 +654,7 @@ export class MeshcoreDashboard extends HTMLElement {
   if(!rows.length){container.messageNodes=null;this.html(container,`<div class="empty">${this.target?'Brak wiadomości. Nowe pojawią się na żywo.':'Wybierz odbiorcę z listy.'}</div>`);return;}
   if(!container.messageNodes){container.replaceChildren();container.renderedHTML=null;container.messageNodes=new Map();}
   const keys=new Set();let cursor=container.firstElementChild;
-  for(const d of rows){const key=d.history?`h/${d.entity_id}/${d.timestamp}/${d.message}`:`m/${d.send_id||d.entity_id+'/'+d.timestamp}`;keys.add(key);let node=container.messageNodes.get(key);if(!node){node=document.createElement('article');node.innerHTML=`<div class="bubble-head"><b></b><time></time><button type="button" class="quote-message" hidden>${icon('mdi:reply-outline')} Cytuj</button></div><blockquote class="chat-quote bubble-quote" hidden><b></b><span></span></blockquote><p class="message-text"></p><small class="delivery-status"></small><details><summary></summary><div class="rx-copies"></div></details>`;node.querySelector('.quote-message').onclick=()=>this.selectMessageQuote(node.messageSource);container.messageNodes.set(key,node);}
+  for(const d of rows){const key=d.history?`h/${d.entity_id}/${d.timestamp}/${d.message}`:`m/${d.send_id||d.entity_id+'/'+d.timestamp}`;keys.add(key);let node=container.messageNodes.get(key);if(!node){node=document.createElement('article');node.innerHTML=`<div class="bubble-head"><b></b><time></time><button type="button" class="quote-message" hidden>${icon('mdi:reply-outline')} Cytuj</button></div><blockquote class="chat-quote bubble-quote" hidden><b></b><span></span></blockquote><p class="message-text"></p><small class="delivery-status"></small><small class="message-region"></small><details><summary></summary><div class="rx-copies"></div></details>`;node.querySelector('.quote-message').onclick=()=>this.selectMessageQuote(node.messageSource);container.messageNodes.set(key,node);}
    const incoming=(!d.history||d.structured)&&!d.outgoing;
    if(node.messageSource!==d||(incoming||d.rx_log_data?.length)&&node.routeContacts!==this.contacts){
     node.messageSource=d;node.routeContacts=this.contacts;node.className='bubble'+(d.outgoing?' outgoing':'');
@@ -668,6 +668,8 @@ export class MeshcoreDashboard extends HTMLElement {
     this.text(node.querySelector('.message-text'),quoted.body);
     node.querySelector('.quote-message').hidden=!incoming||!quoted.body?.trim();
     this.text(node.querySelector('.delivery-status'),d.history&&!d.structured?'Archiwum · brak danych o potwierdzeniu':incoming?'':delivery(d)+((d.history||d.cached)?' · zapis historyczny':''));
+    const region=model.messageRegion(d),regionNode=node.querySelector('.message-region');
+    regionNode.hidden=!region;if(region){this.text(regionNode,region.label);regionNode.title=region.title;regionNode.classList.toggle('unknown',!region.known);}
     this.renderReception(node,d,incoming);
    }
    if(node!==cursor){const fresh=!node.isConnected;container.insertBefore(node,cursor);if(fresh&&!d.history&&!d.cached&&!matchMedia('(prefers-reduced-motion: reduce)').matches)node.animate([{opacity:0,transform:`translateY(8px) translateX(${d.outgoing?'6':'-6'}px)`},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});}cursor=node.nextElementSibling;

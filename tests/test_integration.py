@@ -51,6 +51,22 @@ async def test_companion_selection_and_disabled_archive(harness):
     await runtime.stop()
 
 
+async def test_sent_scope_archived_with_panel_closed_without_duplicate_public_event(harness):
+    h = harness.hass
+    runtime = Runtime(h, harness.entry)
+    await runtime.start()
+    h.bus.async_fire("meshcore_message_sent", data(send_id="tx", scope="pl-mz"))
+    h.bus.async_fire("meshcore_message_sent", data(entry_id="unknown", send_id="other", scope="waw"))
+    assert len(runtime.archive.records) == 1
+    assert not [d for name, d in h.bus.events if name == "meshcore_dashboard_message"]
+    h.bus.async_fire("meshcore_message", data(send_id="tx", outgoing=True))
+    rows = runtime.archive.query("usb", "channel", "0", time())
+    assert len(rows) == 1 and rows[0]["scope"] == "pl-mz" and rows[0]["outgoing"] is True
+    assert len([d for name, d in h.bus.events if name == "meshcore_dashboard_message"]) == 1
+    await runtime.stop()
+    assert not h.bus.listeners["meshcore_message_sent"]
+
+
 async def test_read_permissions_and_admin_clear(harness):
     h = harness.hass
     runtime = Runtime(h, harness.entry)

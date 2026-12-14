@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-14T09:48:55.185Z",
+  "checks": [
+    "received packet region and missing historical metadata remain distinct",
+    "own region is tied to the send and survives later channel preference changes",
+    "sender hierarchy and bubble boundaries fit HD, Full HD and two phone widths"
+  ],
+  "scope": "Mock HA in Edge; no physical radio or real HA installation."
+}

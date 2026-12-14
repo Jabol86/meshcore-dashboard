@@ -1,10 +1,11 @@
 {
-  "date": "2026-12-10T14:50:02.029Z",
+  "date": "2026-12-14T09:49:30.108Z",
   "checks": [
     "standalone HACS loader registers four views and no bot",
     "companion manager lists configured devices and preserves selection",
     "configured companion scope supports one entry or all entries",
     "integration backend history is read independently and safely rendered",
+    "scope editor persists per channel, requires valid custom value and can restore the radio default",
     "channel sends and private ACKs retain the original meshcore-ha contract",
     "server archive clear requires explicit confirmation and scopes companion",
     "repeater queries, console and automatic trace work in packaged frontend",

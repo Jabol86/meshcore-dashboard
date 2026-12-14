@@ -10,6 +10,25 @@ from typing import Any
 HEX = re.compile(r"^[a-f0-9]{12,64}$", re.I)
 
 
+def region_metadata(data: dict) -> dict:
+    """Keep region names and routing flags, never transport/channel keys."""
+    result = {}
+    for key in ("scope", "flood_scope"):
+        value = data.get(key)
+        if key in data and value is None:
+            result[key] = None
+        elif isinstance(value, str) and len(value) <= 128 and not any(ord(c) < 32 for c in value):
+            result[key] = value
+    if isinstance(data.get("region_scope"), bool):
+        result["region_scope"] = data["region_scope"]
+    route = data.get("route_type")
+    if type(route) is int and 0 <= route <= 3:
+        result["route_type"] = route
+    if isinstance(data.get("scope_matches"), list):
+        result["scope_matches"] = [v for v in data["scope_matches"][:8] if isinstance(v, str) and 0 < len(v) <= 128 and not any(ord(c) < 32 for c in v)]
+    return result
+
+
 def timestamp(value: Any, fallback: float) -> float:
     """Normalize SDK timestamps (seconds) and ISO timestamps."""
     try:
@@ -34,6 +53,8 @@ def normalize(data: Any, now: float) -> dict | None:
     if kind not in ("channel", "direct") or not isinstance(message, str) or len(message) > 8192:
         return None
     result = {"entry_id": entry, "message_type": kind, "message": message}
+    if kind == "channel":
+        result.update(region_metadata(data))
     if kind == "channel":
         index = data.get("channel_idx")
         if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index <= 255:
@@ -65,7 +86,7 @@ def normalize(data: Any, now: float) -> dict | None:
         for copy in copies[-8:]:
             if not isinstance(copy, dict):
                 continue
-            safe = {}
+            safe = region_metadata(copy)
             for key in ("snr", "rssi", "path_len", "path_hash_size"):
                 value = copy.get(key)
                 if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
