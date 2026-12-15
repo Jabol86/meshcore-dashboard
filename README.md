@@ -9,6 +9,22 @@
   <img src="custom_components/meshcore_dashboard/brand/icon.png" width="96" height="96" alt="MeshCore Dashboard — Hex">
 </picture>
 
+## Panel w Home Assistant / Dashboard preview
+
+Nazwy operatorów i urządzeń oraz treść rozmowy są przykładowe. / Operator names, device names, and chat messages are examples.
+
+### Przegląd / Overview
+
+![Przegląd statystyk i wykres aktywności MeshCore](docs/screenshots/overview.png)
+
+### Kanały / Channels
+
+![Rozmowa na kanale, cytowanie wiadomości i wybór regionu](docs/screenshots/channels.png)
+
+### Repeatery / Repeaters
+
+![Statystyki repeatera, sterowanie i graf sąsiadów](docs/screenshots/repeaters.png)
+
 ## Polski
 
 MeshCore Dashboard to integracja z własnym panelem bocznym Home Assistanta. Umożliwia rozmowy na kanałach i prywatnie, podgląd companiona oraz zarządzanie repeaterami MeshCore. Obsługuje kilka companionów przez USB, Bluetooth lub Wi-Fi/TCP za pośrednictwem [meshcore-ha](https://github.com/meshcore-dev/meshcore-ha).
