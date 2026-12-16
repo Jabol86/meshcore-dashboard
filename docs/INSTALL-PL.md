@@ -6,7 +6,7 @@
 
 MeshCore Dashboard jest niestandardową integracją Home Assistant z panelem bocznym `/meshcore-dashboard`. Połączenie z radiem prowadzi osobna integracja **MeshCore / meshcore-ha**. Dashboard korzysta z jej danych i usług. Dla jednego radia konfigurujesz jedno połączenie w MeshCore; nie tworzysz drugiego połączenia w Dashboardzie.
 
-W Marketplace/HACS wybieraj typ **Integracja**. To nie jest aplikacja uruchamiana obok HA w sklepie dodatków systemowych. Interfejs panelu jest obecnie po polsku; formularze konfiguracji integracji mają tłumaczenia PL i EN.
+W Marketplace wybieraj typ **Integracja**. To nie jest aplikacja uruchamiana obok HA w sklepie dodatków systemowych. Interfejs panelu jest obecnie po polsku; formularze konfiguracji integracji mają tłumaczenia PL i EN.
 
 ## 2. Wymagania
 
@@ -33,7 +33,7 @@ Przy HA w maszynie wirtualnej lub kontenerze udostępnij odpowiedni port/adapter
 
 ## 3. Najpierw zainstaluj MeshCore
 
-1. Dodaj `https://github.com/meshcore-dev/meshcore-ha` do Marketplace lub jako niestandardową **Integrację** w HACS. Alternatywnie użyj metody ręcznej z dokumentacji upstream.
+1. Dodaj `https://github.com/meshcore-dev/meshcore-ha` do Marketplace.
 2. Zainstaluj **MeshCore** i zrestartuj HA.
 3. Otwórz **Ustawienia → Urządzenia i usługi → Dodaj integrację → MeshCore**.
 4. Wybierz `usb`, `ble` albo `tcp` i podaj dane połączenia.
@@ -54,11 +54,7 @@ Jeżeli ten etap nie działa, najpierw popraw połączenie w MeshCore. Instalacj
 
 Repozytorium należy najpierw dodać linkiem; nie zakładaj, że będzie widoczne w domyślnym katalogu. Zobacz [oficjalny opis Marketplace i repozytoriów niestandardowych](https://www.home-assistant.io/integrations/marketplace/#custom-repositories).
 
-### B. HACS
-
-Jeżeli Twoja instalacja używa HACS: **HACS → ⋮ → Niestandardowe repozytoria**. Dodaj `https://github.com/Jabol86/meshcore-dashboard`, typ **Integracja**, pobierz **MeshCore Dashboard** i zrestartuj HA. [Instrukcja HACS](https://www.hacs.xyz/docs/faq/custom_repositories/).
-
-### C. Instalacja ręczna
+### B. Instalacja ręczna
 
 1. Otwórz [aktualne wydanie](https://github.com/Jabol86/meshcore-dashboard/releases/latest).
 2. Pobierz **`meshcore-dashboard-1.7.18.zip`** — paczkę do instalacji ręcznej.
